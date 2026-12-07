@@ -14,6 +14,7 @@ if Mix.env() in [:dev, :test] do
       "Available methods",
       "Updating messages",
       "Stickers",
+      "Rich messages",
       "Inline mode",
       "Payments",
       "Telegram Passport",
@@ -56,6 +57,22 @@ if Mix.env() in [:dev, :test] do
       stickers_sub_sections = parse_sub_sections(stickers_section, doc_nodes)
       passport_sub_sections = parse_sub_sections(passport_section, doc_nodes)
       games_sub_sections = parse_sub_sections(games_section, doc_nodes)
+
+      rich_sub_sections =
+        doc_sections
+        |> Enum.find(&(&1.title == "Rich messages"))
+        |> parse_sub_sections(doc_nodes)
+
+      {rich_types, rich_unions, rich_methods} =
+        {
+          for(s <- rich_sub_sections, s.comment == :type, do: parse_type(s, doc_nodes)),
+          for(
+            s <- rich_sub_sections,
+            s.comment == :union_type,
+            do: parse_union_type(s, doc_nodes)
+          ),
+          for(s <- rich_sub_sections, s.comment == :method, do: parse_method(s, doc_nodes))
+        }
 
       types =
         types_sub_sections
@@ -180,10 +197,11 @@ if Mix.env() in [:dev, :test] do
           inline_types ++
           payments_types ++
           passport_types ++
-          game_types
+          game_types ++ rich_types
 
       all_union_types =
-        union_types ++ inline_union_types ++ payments_union_types ++ passport_union_types
+        union_types ++
+          inline_union_types ++ payments_union_types ++ passport_union_types ++ rich_unions
 
       all_methods =
         updates_methods ++
@@ -193,7 +211,7 @@ if Mix.env() in [:dev, :test] do
           inline_methods ++
           payments_methods ++
           passport_methods ++
-          games_methods
+          games_methods ++ rich_methods
 
       doc_map = %{types: all_types, union_types: all_union_types, methods: all_methods}
 
@@ -341,7 +359,7 @@ if Mix.env() in [:dev, :test] do
 
     # 检查第一个 type
     def validate_section("Available types", 0, sub) do
-      if match?(%{title: "User"}, sub) do
+      if sub.title in ["User", "BotFullInfo"] do
         :ok
       else
         raise("Invalid sub section: #{inspect(index: 0, sub: sub)}")
@@ -350,7 +368,7 @@ if Mix.env() in [:dev, :test] do
 
     # TODO: 检所有的联合类型
     # def validate_section("Available types", _, %{title: title} = sub)  do
-    #   if match?(%{title: "User"}, sub) do
+    #   if sub.title in ["User", "BotFullInfo"] do
     #     :ok
     #   else
     #     raise("Invalid sub section: #{inspect(index: 0, sub: sub)}")
@@ -501,7 +519,7 @@ if Mix.env() in [:dev, :test] do
     @result_type_re_list [
       ~r/Returns an (Array of \S+) objects/,
       ~r/On success, a (\S+) object is returned/,
-      ~r/(array of \S+) .+is returned/,
+      ~r/([Aa]rray of \S+) .+is returned/,
       ~r/ (\S+) is returned/,
       ~r/of a (\S+) object.$/,
       ~r/Returns (\S+) on success/,

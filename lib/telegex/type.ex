@@ -85,6 +85,7 @@ defmodule Telegex.Type do
     "This object represents the content of a poll option to be sent. It should be one of",
     [
       Telegex.Type.InputMediaAnimation,
+      Telegex.Type.InputMediaLink,
       Telegex.Type.InputMediaLivePhoto,
       Telegex.Type.InputMediaLocation,
       Telegex.Type.InputMediaPhoto,
@@ -96,6 +97,7 @@ defmodule Telegex.Type do
       field: :type,
       mapping: %{
         "animation" => [Telegex.Type.InputMediaAnimation],
+        "link" => [Telegex.Type.InputMediaLink],
         "live_photo" => [Telegex.Type.InputMediaLivePhoto],
         "location" => [Telegex.Type.InputMediaLocation],
         "photo" => [Telegex.Type.InputMediaPhoto],
@@ -145,6 +147,24 @@ defmodule Telegex.Type do
   )
 
   defunion(
+    WidgetQueryType,
+    "This object describes the type of a query from a widget. Currently, it can be one of",
+    [
+      Telegex.Type.WidgetQueryTypeData,
+      Telegex.Type.WidgetQueryTypeSignData,
+      Telegex.Type.WidgetQueryTypeSentTransaction
+    ],
+    discriminant: %{
+      field: :type,
+      mapping: %{
+        "data" => [Telegex.Type.WidgetQueryTypeData],
+        "sent_transaction" => [Telegex.Type.WidgetQueryTypeSentTransaction],
+        "sign_data" => [Telegex.Type.WidgetQueryTypeSignData]
+      }
+    }
+  )
+
+  defunion(
     ChatMember,
     "This object contains information about one member of a chat. Currently, the following 6 types of chat members are supported:",
     [
@@ -164,6 +184,32 @@ defmodule Telegex.Type do
         "left" => [Telegex.Type.ChatMemberLeft],
         "member" => [Telegex.Type.ChatMemberMember],
         "restricted" => [Telegex.Type.ChatMemberRestricted]
+      }
+    }
+  )
+
+  defunion(
+    EmojiType,
+    "This object describes an emoji. Currently, it can be one of",
+    [Telegex.Type.EmojiTypeEmoji, Telegex.Type.EmojiTypeCustomEmoji],
+    discriminant: %{
+      field: :type,
+      mapping: %{
+        "custom_emoji" => [Telegex.Type.EmojiTypeCustomEmoji],
+        "emoji" => [Telegex.Type.EmojiTypeEmoji]
+      }
+    }
+  )
+
+  defunion(
+    ChatShareTheme,
+    "This object describes the theme of the screen for sharing a link to a user or a chat. Currently, it can be one of",
+    [Telegex.Type.ChatShareThemeEmoji, Telegex.Type.ChatShareThemeUniqueGift],
+    discriminant: %{
+      field: :type,
+      mapping: %{
+        "emoji" => [Telegex.Type.ChatShareThemeEmoji],
+        "unique_gift" => [Telegex.Type.ChatShareThemeUniqueGift]
       }
     }
   )
@@ -416,13 +462,16 @@ defmodule Telegex.Type do
 
   defunion(
     InputMessageContent,
-    "This object represents the content of a message to be sent as a result of an inline query. Telegram clients currently support the following 5 types:",
+    "This object represents the content of a message to be sent as a result of an inline query. Telegram clients currently support the following types:",
     [
       Telegex.Type.InputTextMessageContent,
+      Telegex.Type.InputRichMessageContent,
       Telegex.Type.InputLocationMessageContent,
       Telegex.Type.InputVenueMessageContent,
       Telegex.Type.InputContactMessageContent,
-      Telegex.Type.InputInvoiceMessageContent
+      Telegex.Type.InputInvoiceMessageContent,
+      Telegex.Type.InputWidgetMessageContent,
+      Telegex.Type.InputSharedWidgetMessageContent
     ],
     []
   )
@@ -501,183 +550,399 @@ defmodule Telegex.Type do
     }
   )
 
-  deftype(Update, "This object represents an incoming update.
-At most one of the optional fields can be present in any given update.", [
-    %{
-      description:
-        "The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This identifier becomes especially handy if you're using webhooks, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then identifier of the next update will be chosen randomly instead of sequentially.",
-      name: :update_id,
-      optional: false,
-      type: :integer
-    },
-    %{
-      description: "Optional. New incoming message of any kind - text, photo, sticker, etc.",
-      name: :message,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description:
-        "Optional. New version of a message that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.",
-      name: :edited_message,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description: "Optional. New incoming channel post of any kind - text, photo, sticker, etc.",
-      name: :channel_post,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description:
-        "Optional. New version of a channel post that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.",
-      name: :edited_channel_post,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description:
-        "Optional. The bot was connected to or disconnected from a business account, or a user edited an existing connection with the bot",
-      name: :business_connection,
-      optional: true,
-      type: Telegex.Type.BusinessConnection
-    },
-    %{
-      description: "Optional. New message from a connected business account",
-      name: :business_message,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description: "Optional. New version of a message from a connected business account",
-      name: :edited_business_message,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description: "Optional. Messages were deleted from a connected business account",
-      name: :deleted_business_messages,
-      optional: true,
-      type: Telegex.Type.BusinessMessagesDeleted
-    },
-    %{
-      description:
-        "Optional. New guest message. The bot can use the field Message.guest_query_id and the method answerGuestQuery to send a message in response.",
-      name: :guest_message,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description:
-        "Optional. A reaction to a message was changed by a user. The bot must be an administrator in the chat and must explicitly specify \"message_reaction\" in the list of allowed_updates to receive these updates. The update isn't received for reactions set by bots.",
-      name: :message_reaction,
-      optional: true,
-      type: Telegex.Type.MessageReactionUpdated
-    },
-    %{
-      description:
-        "Optional. Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify \"message_reaction_count\" in the list of allowed_updates to receive these updates. The updates are grouped and can be sent with delay up to a few minutes.",
-      name: :message_reaction_count,
-      optional: true,
-      type: Telegex.Type.MessageReactionCountUpdated
-    },
-    %{
-      description: "Optional. New incoming inline query",
-      name: :inline_query,
-      optional: true,
-      type: Telegex.Type.InlineQuery
-    },
-    %{
-      description:
-        "Optional. The result of an inline query that was chosen by a user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how to enable these updates for your bot.",
-      name: :chosen_inline_result,
-      optional: true,
-      type: Telegex.Type.ChosenInlineResult
-    },
-    %{
-      description: "Optional. New incoming callback query",
-      name: :callback_query,
-      optional: true,
-      type: Telegex.Type.CallbackQuery
-    },
-    %{
-      description: "Optional. New incoming shipping query. Only for invoices with flexible price",
-      name: :shipping_query,
-      optional: true,
-      type: Telegex.Type.ShippingQuery
-    },
-    %{
-      description:
-        "Optional. New incoming pre-checkout query. Contains full information about checkout",
-      name: :pre_checkout_query,
-      optional: true,
-      type: Telegex.Type.PreCheckoutQuery
-    },
-    %{
-      description:
-        "Optional. A user purchased paid media with a non-empty payload sent by the bot in a non-channel chat",
-      name: :purchased_paid_media,
-      optional: true,
-      type: Telegex.Type.PaidMediaPurchased
-    },
-    %{
-      description:
-        "Optional. New poll state. Bots receive only updates about manually stopped polls and polls, which are sent by the bot",
-      name: :poll,
-      optional: true,
-      type: Telegex.Type.Poll
-    },
-    %{
-      description:
-        "Optional. A user changed their answer in a non-anonymous poll. Bots receive new votes only in polls that were sent by the bot itself.",
-      name: :poll_answer,
-      optional: true,
-      type: Telegex.Type.PollAnswer
-    },
-    %{
-      description:
-        "Optional. The bot's chat member status was updated in a chat. For private chats, this update is received only when the bot is blocked or unblocked by the user.",
-      name: :my_chat_member,
-      optional: true,
-      type: Telegex.Type.ChatMemberUpdated
-    },
-    %{
-      description:
-        "Optional. A chat member's status was updated in a chat. The bot must be an administrator in the chat and must explicitly specify \"chat_member\" in the list of allowed_updates to receive these updates.",
-      name: :chat_member,
-      optional: true,
-      type: Telegex.Type.ChatMemberUpdated
-    },
-    %{
-      description:
-        "Optional. A request to join the chat has been sent. The bot must have the can_invite_users administrator right in the chat to receive these updates.",
-      name: :chat_join_request,
-      optional: true,
-      type: Telegex.Type.ChatJoinRequest
-    },
-    %{
-      description:
-        "Optional. A chat boost was added or changed. The bot must be an administrator in the chat to receive these updates.",
-      name: :chat_boost,
-      optional: true,
-      type: Telegex.Type.ChatBoostUpdated
-    },
-    %{
-      description:
-        "Optional. A boost was removed from a chat. The bot must be an administrator in the chat to receive these updates.",
-      name: :removed_chat_boost,
-      optional: true,
-      type: Telegex.Type.ChatBoostRemoved
-    },
-    %{
-      description:
-        "Optional. A new bot was created to be managed by the bot, or token or owner of a managed bot was changed",
-      name: :managed_bot,
-      optional: true,
-      type: Telegex.Type.ManagedBotUpdated
+  defunion(
+    RichText,
+    "This object represents a rich formatted text. Currently, it can be either a String for plain text, an Array of RichText, or any of the following types:",
+    [
+      Telegex.Type.RichTextBold,
+      Telegex.Type.RichTextItalic,
+      Telegex.Type.RichTextUnderline,
+      Telegex.Type.RichTextStrikethrough,
+      Telegex.Type.RichTextSpoiler,
+      Telegex.Type.RichTextDateTime,
+      Telegex.Type.RichTextTextMention,
+      Telegex.Type.RichTextSubscript,
+      Telegex.Type.RichTextSuperscript,
+      Telegex.Type.RichTextMarked,
+      Telegex.Type.RichTextCode,
+      Telegex.Type.RichTextCustomEmoji,
+      Telegex.Type.RichTextMathematicalExpression,
+      Telegex.Type.RichTextUrl,
+      Telegex.Type.RichTextEmailAddress,
+      Telegex.Type.RichTextPhoneNumber,
+      Telegex.Type.RichTextBankCardNumber,
+      Telegex.Type.RichTextTonAddress,
+      Telegex.Type.RichTextMention,
+      Telegex.Type.RichTextHashtag,
+      Telegex.Type.RichTextCashtag,
+      Telegex.Type.RichTextBotCommand,
+      Telegex.Type.RichTextButton,
+      Telegex.Type.RichTextAnchor,
+      Telegex.Type.RichTextAnchorLink,
+      Telegex.Type.RichTextReference,
+      Telegex.Type.RichTextReferenceLink
+    ],
+    discriminant: %{
+      field: :type,
+      mapping: %{
+        "anchor" => [Telegex.Type.RichTextAnchor],
+        "anchor_link" => [Telegex.Type.RichTextAnchorLink],
+        "bank_card_number" => [Telegex.Type.RichTextBankCardNumber],
+        "bold" => [Telegex.Type.RichTextBold],
+        "bot_command" => [Telegex.Type.RichTextBotCommand],
+        "button" => [Telegex.Type.RichTextButton],
+        "cashtag" => [Telegex.Type.RichTextCashtag],
+        "code" => [Telegex.Type.RichTextCode],
+        "custom_emoji" => [Telegex.Type.RichTextCustomEmoji],
+        "date_time" => [Telegex.Type.RichTextDateTime],
+        "email_address" => [Telegex.Type.RichTextEmailAddress],
+        "hashtag" => [Telegex.Type.RichTextHashtag],
+        "italic" => [Telegex.Type.RichTextItalic],
+        "marked" => [Telegex.Type.RichTextMarked],
+        "mathematical_expression" => [Telegex.Type.RichTextMathematicalExpression],
+        "mention" => [Telegex.Type.RichTextMention],
+        "phone_number" => [Telegex.Type.RichTextPhoneNumber],
+        "reference" => [Telegex.Type.RichTextReference],
+        "reference_link" => [Telegex.Type.RichTextReferenceLink],
+        "spoiler" => [Telegex.Type.RichTextSpoiler],
+        "strikethrough" => [Telegex.Type.RichTextStrikethrough],
+        "subscript" => [Telegex.Type.RichTextSubscript],
+        "superscript" => [Telegex.Type.RichTextSuperscript],
+        "text_mention" => [Telegex.Type.RichTextTextMention],
+        "ton_address" => [Telegex.Type.RichTextTonAddress],
+        "underline" => [Telegex.Type.RichTextUnderline],
+        "url" => [Telegex.Type.RichTextUrl]
+      }
     }
-  ])
+  )
+
+  defunion(
+    RichBlock,
+    "This object represents a block in a rich formatted message. Currently, it can be any of the following types:",
+    [
+      Telegex.Type.RichBlockParagraph,
+      Telegex.Type.RichBlockSectionHeading,
+      Telegex.Type.RichBlockPreformatted,
+      Telegex.Type.RichBlockFooter,
+      Telegex.Type.RichBlockDivider,
+      Telegex.Type.RichBlockMathematicalExpression,
+      Telegex.Type.RichBlockAnchor,
+      Telegex.Type.RichBlockList,
+      Telegex.Type.RichBlockBlockQuotation,
+      Telegex.Type.RichBlockExpandableBlockQuotation,
+      Telegex.Type.RichBlockPullQuotation,
+      Telegex.Type.RichBlockCollage,
+      Telegex.Type.RichBlockSlideshow,
+      Telegex.Type.RichBlockTable,
+      Telegex.Type.RichBlockDetails,
+      Telegex.Type.RichBlockMap,
+      Telegex.Type.RichBlockButtons,
+      Telegex.Type.RichBlockAnimation,
+      Telegex.Type.RichBlockAudio,
+      Telegex.Type.RichBlockDocument,
+      Telegex.Type.RichBlockPhoto,
+      Telegex.Type.RichBlockVideo,
+      Telegex.Type.RichBlockVoiceNote,
+      Telegex.Type.RichBlockThinking
+    ],
+    discriminant: %{
+      field: :type,
+      mapping: %{
+        "anchor" => [Telegex.Type.RichBlockAnchor],
+        "animation" => [Telegex.Type.RichBlockAnimation],
+        "audio" => [Telegex.Type.RichBlockAudio],
+        "blockquote" => [Telegex.Type.RichBlockBlockQuotation],
+        "buttons" => [Telegex.Type.RichBlockButtons],
+        "collage" => [Telegex.Type.RichBlockCollage],
+        "details" => [Telegex.Type.RichBlockDetails],
+        "divider" => [Telegex.Type.RichBlockDivider],
+        "document" => [Telegex.Type.RichBlockDocument],
+        "expandable_blockquote" => [Telegex.Type.RichBlockExpandableBlockQuotation],
+        "footer" => [Telegex.Type.RichBlockFooter],
+        "heading" => [Telegex.Type.RichBlockSectionHeading],
+        "list" => [Telegex.Type.RichBlockList],
+        "map" => [Telegex.Type.RichBlockMap],
+        "mathematical_expression" => [Telegex.Type.RichBlockMathematicalExpression],
+        "paragraph" => [Telegex.Type.RichBlockParagraph],
+        "photo" => [Telegex.Type.RichBlockPhoto],
+        "pre" => [Telegex.Type.RichBlockPreformatted],
+        "pullquote" => [Telegex.Type.RichBlockPullQuotation],
+        "slideshow" => [Telegex.Type.RichBlockSlideshow],
+        "table" => [Telegex.Type.RichBlockTable],
+        "thinking" => [Telegex.Type.RichBlockThinking],
+        "video" => [Telegex.Type.RichBlockVideo],
+        "voice_note" => [Telegex.Type.RichBlockVoiceNote]
+      }
+    }
+  )
+
+  defunion(
+    InputRichBlock,
+    "This object represents a block in a rich formatted message to be sent. Currently, it can be any of the following types:",
+    [
+      Telegex.Type.InputRichBlockParagraph,
+      Telegex.Type.InputRichBlockSectionHeading,
+      Telegex.Type.InputRichBlockPreformatted,
+      Telegex.Type.InputRichBlockFooter,
+      Telegex.Type.InputRichBlockDivider,
+      Telegex.Type.InputRichBlockMathematicalExpression,
+      Telegex.Type.InputRichBlockAnchor,
+      Telegex.Type.InputRichBlockList,
+      Telegex.Type.InputRichBlockBlockQuotation,
+      Telegex.Type.InputRichBlockExpandableBlockQuotation,
+      Telegex.Type.InputRichBlockPullQuotation,
+      Telegex.Type.InputRichBlockCollage,
+      Telegex.Type.InputRichBlockSlideshow,
+      Telegex.Type.InputRichBlockTable,
+      Telegex.Type.InputRichBlockDetails,
+      Telegex.Type.InputRichBlockMap,
+      Telegex.Type.InputRichBlockButtons,
+      Telegex.Type.InputRichBlockAnimation,
+      Telegex.Type.InputRichBlockAudio,
+      Telegex.Type.InputRichBlockDocument,
+      Telegex.Type.InputRichBlockPhoto,
+      Telegex.Type.InputRichBlockVideo,
+      Telegex.Type.InputRichBlockVoiceNote,
+      Telegex.Type.InputRichBlockThinking
+    ],
+    discriminant: %{
+      field: :type,
+      mapping: %{
+        "anchor" => [Telegex.Type.InputRichBlockAnchor],
+        "animation" => [Telegex.Type.InputRichBlockAnimation],
+        "audio" => [Telegex.Type.InputRichBlockAudio],
+        "blockquote" => [Telegex.Type.InputRichBlockBlockQuotation],
+        "buttons" => [Telegex.Type.InputRichBlockButtons],
+        "collage" => [Telegex.Type.InputRichBlockCollage],
+        "details" => [Telegex.Type.InputRichBlockDetails],
+        "divider" => [Telegex.Type.InputRichBlockDivider],
+        "document" => [Telegex.Type.InputRichBlockDocument],
+        "expandable_blockquote" => [Telegex.Type.InputRichBlockExpandableBlockQuotation],
+        "footer" => [Telegex.Type.InputRichBlockFooter],
+        "heading" => [Telegex.Type.InputRichBlockSectionHeading],
+        "list" => [Telegex.Type.InputRichBlockList],
+        "map" => [Telegex.Type.InputRichBlockMap],
+        "mathematical_expression" => [Telegex.Type.InputRichBlockMathematicalExpression],
+        "paragraph" => [Telegex.Type.InputRichBlockParagraph],
+        "photo" => [Telegex.Type.InputRichBlockPhoto],
+        "pre" => [Telegex.Type.InputRichBlockPreformatted],
+        "pullquote" => [Telegex.Type.InputRichBlockPullQuotation],
+        "slideshow" => [Telegex.Type.InputRichBlockSlideshow],
+        "table" => [Telegex.Type.InputRichBlockTable],
+        "thinking" => [Telegex.Type.InputRichBlockThinking],
+        "video" => [Telegex.Type.InputRichBlockVideo],
+        "voice_note" => [Telegex.Type.InputRichBlockVoiceNote]
+      }
+    }
+  )
+
+  deftype(
+    Update,
+    "This object represents an incoming update.\nAt most one of the optional fields can be present in any given update.",
+    [
+      %{
+        description:
+          "The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This identifier becomes especially handy if you're using webhooks, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then the identifier of the next update will be chosen randomly instead of sequentially.",
+        name: :update_id,
+        optional: false,
+        type: :integer
+      },
+      %{
+        description: "Optional. New incoming message of any kind - text, photo, sticker, etc.",
+        name: :message,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description:
+          "Optional. New version of a message that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.",
+        name: :edited_message,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description:
+          "Optional. New incoming channel post of any kind - text, photo, sticker, etc.",
+        name: :channel_post,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description:
+          "Optional. New version of a channel post that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.",
+        name: :edited_channel_post,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description:
+          "Optional. The bot was connected to or disconnected from a business account, or a user edited an existing connection with the bot",
+        name: :business_connection,
+        optional: true,
+        type: Telegex.Type.BusinessConnection
+      },
+      %{
+        description: "Optional. New message from a connected business account",
+        name: :business_message,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description: "Optional. New version of a message from a connected business account",
+        name: :edited_business_message,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description: "Optional. Messages were deleted from a connected business account",
+        name: :deleted_business_messages,
+        optional: true,
+        type: Telegex.Type.BusinessMessagesDeleted
+      },
+      %{
+        description:
+          "Optional. New guest message. The bot can use the field Message.guest_query_id and the method answerGuestQuery to send a message in response.",
+        name: :guest_message,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description:
+          "Optional. A reaction to a message was changed by a user. The bot must be an administrator in the chat and must explicitly specify \"message_reaction\" in the list of allowed_updates to receive these updates. The update isn't received for reactions set by bots.",
+        name: :message_reaction,
+        optional: true,
+        type: Telegex.Type.MessageReactionUpdated
+      },
+      %{
+        description:
+          "Optional. Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify \"message_reaction_count\" in the list of allowed_updates to receive these updates. The updates are grouped and can be sent with a delay of up to a few minutes.",
+        name: :message_reaction_count,
+        optional: true,
+        type: Telegex.Type.MessageReactionCountUpdated
+      },
+      %{
+        description: "Optional. New incoming inline query",
+        name: :inline_query,
+        optional: true,
+        type: Telegex.Type.InlineQuery
+      },
+      %{
+        description:
+          "Optional. The result of an inline query that was chosen by a user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how to enable these updates for your bot. The updates can also be enabled using the parameter inline_feedback_share_denominator of the method setMySettings.",
+        name: :chosen_inline_result,
+        optional: true,
+        type: Telegex.Type.ChosenInlineResult
+      },
+      %{
+        description: "Optional. New incoming callback query",
+        name: :callback_query,
+        optional: true,
+        type: Telegex.Type.CallbackQuery
+      },
+      %{
+        description:
+          "Optional. New incoming query from a widget in a message sent by the bot or via the bot",
+        name: :widget_query,
+        optional: true,
+        type: Telegex.Type.WidgetQuery
+      },
+      %{
+        description: "Optional. New incoming query from a forwarded message with a shared widget",
+        name: :shared_widget_query,
+        optional: true,
+        type: Telegex.Type.SharedWidgetQuery
+      },
+      %{
+        description:
+          "Optional. New incoming shipping query. Only for invoices with flexible price.",
+        name: :shipping_query,
+        optional: true,
+        type: Telegex.Type.ShippingQuery
+      },
+      %{
+        description:
+          "Optional. New incoming pre-checkout query. Contains full information about checkout.",
+        name: :pre_checkout_query,
+        optional: true,
+        type: Telegex.Type.PreCheckoutQuery
+      },
+      %{
+        description:
+          "Optional. A user purchased paid media with a non-empty payload sent by the bot in a non-channel chat",
+        name: :purchased_paid_media,
+        optional: true,
+        type: Telegex.Type.PaidMediaPurchased
+      },
+      %{
+        description:
+          "Optional. New poll state. Bots receive only updates about manually stopped polls and polls which are sent by the bot.",
+        name: :poll,
+        optional: true,
+        type: Telegex.Type.Poll
+      },
+      %{
+        description:
+          "Optional. A user changed their answer in a non-anonymous poll. Bots receive new votes only in polls that were sent by the bot itself.",
+        name: :poll_answer,
+        optional: true,
+        type: Telegex.Type.PollAnswer
+      },
+      %{
+        description:
+          "Optional. The bot's chat member status was updated in a chat. For private chats, this update is received only when the bot is blocked or unblocked by the user.",
+        name: :my_chat_member,
+        optional: true,
+        type: Telegex.Type.ChatMemberUpdated
+      },
+      %{
+        description:
+          "Optional. A chat member's status was updated in a chat. The bot must be an administrator in the chat and must explicitly specify \"chat_member\" in the list of allowed_updates to receive these updates.",
+        name: :chat_member,
+        optional: true,
+        type: Telegex.Type.ChatMemberUpdated
+      },
+      %{
+        description:
+          "Optional. A request to join the chat has been sent. The bot must have the can_invite_users administrator right in the chat to receive these updates.",
+        name: :chat_join_request,
+        optional: true,
+        type: Telegex.Type.ChatJoinRequest
+      },
+      %{
+        description:
+          "Optional. A chat boost was added or changed. The bot must be an administrator in the chat to receive these updates.",
+        name: :chat_boost,
+        optional: true,
+        type: Telegex.Type.ChatBoostUpdated
+      },
+      %{
+        description:
+          "Optional. A boost was removed from a chat. The bot must be an administrator in the chat to receive these updates.",
+        name: :removed_chat_boost,
+        optional: true,
+        type: Telegex.Type.ChatBoostRemoved
+      },
+      %{
+        description:
+          "Optional. A new bot was created to be managed by the bot, or the token or owner of a managed bot was changed",
+        name: :managed_bot,
+        optional: true,
+        type: Telegex.Type.ManagedBotUpdated
+      },
+      %{
+        description: "Optional. User payment subscription has changed",
+        name: :subscription,
+        optional: true,
+        type: Telegex.Type.BotSubscriptionUpdated
+      },
+      %{
+        description: "Optional. A user asked the bot to stop the generation of a message",
+        name: :stopped_message_generation,
+        optional: true,
+        type: Telegex.Type.MessageGenerationStopped
+      }
+    ]
+  )
 
   deftype(WebhookInfo, "Describes the current status of a webhook.", [
     %{
@@ -734,17 +999,116 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. A list of update types the bot is subscribed to. Defaults to all update types except chat_member",
+        "Optional. A list of update types the bot is subscribed to. Defaults to all update types except chat_member, message_reaction, and message_reaction_count.",
       name: :allowed_updates,
       optional: true,
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :string}
     }
   ])
 
+  deftype(BotFullInfo, "This object contains full information about the bot itself.", [
+    %{
+      description:
+        "Unique identifier for this bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.",
+      name: :id,
+      optional: false,
+      type: :integer
+    },
+    %{description: "Always True", name: :is_bot, optional: false, type: :boolean},
+    %{description: "Bot's first name", name: :first_name, optional: false, type: :string},
+    %{description: "Optional. Bot's username", name: :username, optional: true, type: :string},
+    %{
+      description: "Optional. If non-empty, the list of all active usernames of the bot",
+      name: :active_usernames,
+      optional: true,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :string}
+    },
+    %{
+      description: "True, if the bot can be added to groups",
+      name: :can_join_groups,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if privacy mode is disabled for the bot",
+      name: :can_read_all_group_messages,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if the bot supports guest queries from chats it is not a member of",
+      name: :supports_guest_queries,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if the bot supports inline queries",
+      name: :supports_inline_queries,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description:
+        "Optional. Placeholder for inline queries, which is shown in the input field after the bot's username; omitted if the default placeholder is used",
+      name: :inline_query_placeholder,
+      optional: true,
+      type: :string
+    },
+    %{
+      description: "True, if the bot requests the location of the user with every inline query",
+      name: :needs_inline_query_location,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if the bot can be connected to a user account to manage it",
+      name: :can_connect_to_business,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if the bot has a main Web App",
+      name: :has_main_web_app,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if the bot has forum topic mode enabled in private chats",
+      name: :has_topics_enabled,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if the bot allows users to create and delete topics in private chats",
+      name: :allows_users_to_create_topics,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if topics in private chats with the bot are shown in a sidebar",
+      name: :has_topic_sidebar,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description: "True, if other bots can be created to be controlled by the bot",
+      name: :can_manage_bots,
+      optional: false,
+      type: :boolean
+    },
+    %{
+      description:
+        "True, if the bot supports join request queries and can be assigned to process them",
+      name: :supports_join_request_queries,
+      optional: false,
+      type: :boolean
+    }
+  ])
+
   deftype(User, "This object represents a Telegram user or bot.", [
     %{
       description:
-        "Unique identifier for this user or bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Unique identifier for this user or bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :id,
       optional: false,
       type: :integer
@@ -785,73 +1149,13 @@ At most one of the optional fields can be present in any given update.", [
       name: :added_to_attachment_menu,
       optional: true,
       type: :boolean
-    },
-    %{
-      description: "Optional. True, if the bot can be invited to groups. Returned only in getMe.",
-      name: :can_join_groups,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description:
-        "Optional. True, if privacy mode is disabled for the bot. Returned only in getMe.",
-      name: :can_read_all_group_messages,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description:
-        "Optional. True, if the bot supports guest queries from chats it is not a member of. Returned only in getMe.",
-      name: :supports_guest_queries,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description: "Optional. True, if the bot supports inline queries. Returned only in getMe.",
-      name: :supports_inline_queries,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description:
-        "Optional. True, if the bot can be connected to a user account to manage it. Returned only in getMe.",
-      name: :can_connect_to_business,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description: "Optional. True, if the bot has a main Web App. Returned only in getMe.",
-      name: :has_main_web_app,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description:
-        "Optional. True, if the bot has forum topic mode enabled in private chats. Returned only in getMe.",
-      name: :has_topics_enabled,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description:
-        "Optional. True, if the bot allows users to create and delete topics in private chats. Returned only in getMe.",
-      name: :allows_users_to_create_topics,
-      optional: true,
-      type: :boolean
-    },
-    %{
-      description:
-        "Optional. True, if other bots can be created to be controlled by the bot. Returned only in getMe.",
-      name: :can_manage_bots,
-      optional: true,
-      type: :boolean
     }
   ])
 
   deftype(Chat, "This object represents a chat.", [
     %{
       description:
-        "Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :id,
       optional: false,
       type: :integer
@@ -904,7 +1208,7 @@ At most one of the optional fields can be present in any given update.", [
   deftype(ChatFullInfo, "This object contains full information about a chat.", [
     %{
       description:
-        "Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :id,
       optional: false,
       type: :integer
@@ -1068,7 +1372,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. True, if privacy settings of the other party in the private chat allows to use tg://user?id=<user_id> links only in chats with the user",
+        "Optional. True, if the privacy settings of the other party in the private chat allow using tg://user?id=<user_id> links only in chats with the user",
       name: :has_private_forwards,
       optional: true,
       type: :boolean
@@ -1201,7 +1505,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Unique identifier for the linked chat, i.e. the discussion group identifier for a channel and vice versa; for supergroups and channel chats. This identifier may be greater than 32 bits and some programming languages may have difficulty/silent defects in interpreting it. But it is smaller than 52 bits, so a signed 64 bit integer or double-precision float type are safe for storing this identifier.",
+        "Optional. Unique identifier for the linked chat, i.e. the discussion group identifier for a channel and vice versa; for supergroups and channel chats. This identifier may be greater than 32 bits and some programming languages may have difficulty/silent defects in interpreting it. But it is smaller than 52 bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :linked_chat_id,
       optional: true,
       type: :integer
@@ -1234,17 +1538,44 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. The number of Telegram Stars a general user have to pay to send a message to the chat",
+        "Optional. The number of Telegram Stars a general user has to pay to send a message to the chat",
       name: :paid_message_star_count,
       optional: true,
       type: :integer
+    },
+    %{
+      description:
+        "Optional. The bot that processes join request queries in the chat. The field is only available to chat administrators.",
+      name: :guard_bot,
+      optional: true,
+      type: Telegex.Type.User
+    },
+    %{
+      description: "Optional. The Community to which the chat belongs",
+      name: :community,
+      optional: true,
+      type: Telegex.Type.Community
+    },
+    %{
+      description:
+        "Optional. For private chats, the TON wallet card of the user, which is shown on their profile page",
+      name: :ton_wallet_card,
+      optional: true,
+      type: Telegex.Type.TonWalletCard
+    },
+    %{
+      description:
+        "Optional. For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used",
+      name: :share_theme,
+      optional: true,
+      type: Telegex.Type.ChatShareTheme
     }
   ])
 
   deftype(Message, "This object represents a message.", [
     %{
       description:
-        "Unique message identifier inside this chat. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent",
+        "Unique message identifier inside this chat; 0 for ephemeral messages. In specific instances (e.g., a message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.",
       name: :message_id,
       optional: false,
       type: :integer
@@ -1265,7 +1596,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Sender of the message; may be empty for messages sent to channels. For backward compatibility, if the message was sent on behalf of a chat, the field contains a fake sender user in non-channel chats",
+        "Optional. Sender of the message; may be empty for messages sent to channels. For backward compatibility, if the message was sent on behalf of a chat, the field contains a fake sender user in non-channel chats.",
       name: :from,
       optional: true,
       type: Telegex.Type.User
@@ -1297,6 +1628,19 @@ At most one of the optional fields can be present in any given update.", [
       name: :sender_tag,
       optional: true,
       type: :string
+    },
+    %{
+      description: "Optional. For ephemeral messages, the user who received the message",
+      name: :receiver_user,
+      optional: true,
+      type: Telegex.Type.User
+    },
+    %{
+      description:
+        "Optional. For ephemeral messages, identifier of the ephemeral message inside this chat. The identifier may be reused for another ephemeral message after the message is deleted or expires.",
+      name: :ephemeral_message_id,
+      optional: true,
+      type: :integer
     },
     %{
       description:
@@ -1347,7 +1691,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. For replies in the same chat and message thread, the original message. Note that the Message object in this field will not contain further reply_to_message fields even if it itself is a reply.",
+        "Optional. For replies in the same chat and message thread, the original message. Note that the Message object in this field will not contain further reply_to_message fields even if it itself is a reply. If the message is a reply to an ephemeral message, then this field may be omitted.",
       name: :reply_to_message,
       optional: true,
       type: Telegex.Type.Message
@@ -1486,8 +1830,14 @@ At most one of the optional fields can be present in any given update.", [
       type: :string
     },
     %{
+      description: "Optional. Message is a rich formatted message",
+      name: :rich_message,
+      optional: true,
+      type: Telegex.Type.RichMessage
+    },
+    %{
       description:
-        "Optional. Message is an animation, information about the animation. For backward compatibility, when this field is set, the document field will also be set",
+        "Optional. Message is an animation, information about the animation. For backward compatibility, when this field is set, the document field will also be set.",
       name: :animation,
       optional: true,
       type: Telegex.Type.Animation
@@ -1506,7 +1856,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Message is a live photo, information about the live photo. For backward compatibility, when this field is set, the photo field will also be set",
+        "Optional. Message is a live photo, information about the live photo. For backward compatibility, when this field is set, the photo field will also be set.",
       name: :live_photo,
       optional: true,
       type: Telegex.Type.LivePhoto
@@ -1554,8 +1904,14 @@ At most one of the optional fields can be present in any given update.", [
       type: Telegex.Type.Voice
     },
     %{
+      description: "Optional. Message is an HTML widget, information about the widget",
+      name: :widget,
+      optional: true,
+      type: Telegex.Type.Widget
+    },
+    %{
       description:
-        "Optional. Caption for the animation, audio, document, paid media, photo, video or voice",
+        "Optional. Caption for the animation, audio, document, live photo, paid media, photo, video, voice, or widget",
       name: :caption,
       optional: true,
       type: :string
@@ -1568,7 +1924,8 @@ At most one of the optional fields can be present in any given update.", [
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
     },
     %{
-      description: "Optional. True, if the caption must be shown above the message media",
+      description:
+        "Optional. True, if the caption must be shown above the message media or the widget",
       name: :show_caption_above_media,
       optional: true,
       type: :boolean
@@ -1611,7 +1968,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Message is a venue, information about the venue. For backward compatibility, when this field is set, the location field will also be set",
+        "Optional. Message is a venue, information about the venue. For backward compatibility, when this field is set, the location field will also be set.",
       name: :venue,
       optional: true,
       type: Telegex.Type.Venue
@@ -1655,7 +2012,7 @@ At most one of the optional fields can be present in any given update.", [
       type: :string
     },
     %{
-      description: "Optional. A chat photo was change to this value",
+      description: "Optional. A chat photo was changed to this value",
       name: :new_chat_photo,
       optional: true,
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.PhotoSize}
@@ -1674,14 +2031,14 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Service message: the supergroup has been created. This field can't be received in a message coming through updates, because bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to a very first message in a directly created supergroup.",
+        "Optional. Service message: the supergroup has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to the very first message in a directly created supergroup.",
       name: :supergroup_chat_created,
       optional: true,
       type: :boolean
     },
     %{
       description:
-        "Optional. Service message: the channel has been created. This field can't be received in a message coming through updates, because bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to a very first message in a channel.",
+        "Optional. Service message: the channel has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to the very first message in a channel.",
       name: :channel_chat_created,
       optional: true,
       type: :boolean
@@ -1694,14 +2051,14 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :migrate_to_chat_id,
       optional: true,
       type: :integer
     },
     %{
       description:
-        "Optional. The supergroup has been migrated from a group with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Optional. The supergroup has been migrated from a group with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :migrate_from_chat_id,
       optional: true,
       type: :integer
@@ -1774,7 +2131,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess",
+        "Optional. Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot",
       name: :write_access_allowed,
       optional: true,
       type: Telegex.Type.WriteAccessAllowed
@@ -1787,7 +2144,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Service message. A user in the chat triggered another user's proximity alert while sharing Live Location.",
+        "Optional. Service message: a user in the chat triggered another user's proximity alert while sharing Live Location",
       name: :proximity_alert_triggered,
       optional: true,
       type: Telegex.Type.ProximityAlertTriggered
@@ -1816,6 +2173,24 @@ At most one of the optional fields can be present in any given update.", [
       name: :checklist_tasks_added,
       optional: true,
       type: Telegex.Type.ChecklistTasksAdded
+    },
+    %{
+      description: "Optional. Service message: chat or bot added to a Community",
+      name: :community_chat_added,
+      optional: true,
+      type: Telegex.Type.CommunityChatAdded
+    },
+    %{
+      description: "Optional. Service message: chat was joined by a user from a Community",
+      name: :community_chat_joined,
+      optional: true,
+      type: Telegex.Type.CommunityChatJoined
+    },
+    %{
+      description: "Optional. Service message: chat or bot removed from a Community",
+      name: :community_chat_removed,
+      optional: true,
+      type: Telegex.Type.CommunityChatRemoved
     },
     %{
       description:
@@ -1899,6 +2274,13 @@ At most one of the optional fields can be present in any given update.", [
       type: Telegex.Type.PaidMessagePriceChanged
     },
     %{
+      description:
+        "Optional. Service message: the sender of the message used a link of the other user, which allows sending messages to the user without paying Telegram Stars",
+      name: :paid_messages_waived,
+      optional: true,
+      type: Telegex.Type.PaidMessagesWaived
+    },
+    %{
       description: "Optional. Service message: answer option was added to a poll",
       name: :poll_option_added,
       optional: true,
@@ -1939,6 +2321,12 @@ At most one of the optional fields can be present in any given update.", [
       name: :suggested_post_refunded,
       optional: true,
       type: Telegex.Type.SuggestedPostRefunded
+    },
+    %{
+      description: "Optional. Service message: a transfer with a TON wallet",
+      name: :ton_wallet_transfer,
+      optional: true,
+      type: Telegex.Type.TonWalletTransfer
     },
     %{
       description: "Optional. Service message: video chat scheduled",
@@ -1982,7 +2370,7 @@ At most one of the optional fields can be present in any given update.", [
   deftype(MessageId, "This object represents a unique message identifier.", [
     %{
       description:
-        "Unique message identifier. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent",
+        "Unique message identifier. In specific instances (e.g., a message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.",
       name: :message_id,
       optional: false,
       type: :integer
@@ -2021,7 +2409,7 @@ At most one of the optional fields can be present in any given update.", [
     [
       %{
         description:
-          "Type of the entity. Currently, can be “mention” (@username), “hashtag” (#hashtag or #hashtag@chatusername), “cashtag” ($USD or $USD@chatusername), “bot_command” (/start@jobs_bot), “url” (https://telegram.org), “email” (do-not-reply@telegram.org), “phone_number” (+1-212-555-0123), “bold” (bold text), “italic” (italic text), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users without usernames), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time)",
+          "Type of the entity. Currently, can be “mention” (@username), “hashtag” (#hashtag or #hashtag@chatusername), “cashtag” ($USD or $USD@chatusername), “bot_command” (/start@jobs_bot), “url” (https://telegram.org), “email” (do-not-reply@telegram.org), “phone_number” (+1-212-555-0123), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (bold text), “italic” (italic text), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users without usernames), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).",
         name: :type,
         optional: false,
         type: :string
@@ -2040,7 +2428,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. For “text_link” only, URL that will be opened after user taps on the text",
+          "Optional. For “text_link” only, URL that will be opened after the user taps on the text",
         name: :url,
         optional: true,
         type: :string
@@ -2059,7 +2447,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. For “custom_emoji” only, unique identifier of the custom emoji. Use getCustomEmojiStickers to get full information about the sticker",
+          "Optional. For “custom_emoji” only, unique identifier of the custom emoji. Use getCustomEmojiStickers to get full information about the sticker.",
         name: :custom_emoji_id,
         optional: true,
         type: :string
@@ -2086,7 +2474,7 @@ At most one of the optional fields can be present in any given update.", [
     [
       %{
         description:
-          "Text of the quoted part of a message that is replied to by the given message",
+          "Text of the quoted part of a message that is replied to by the given message; may be empty if the quote was chosen from a rich message",
         name: :text,
         optional: false,
         type: :string
@@ -2100,7 +2488,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Approximate quote position in the original message in UTF-16 code units as specified by the sender",
+          "Optional. Rich text of the quote if it was chosen from a rich message. May contain only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them.",
+        name: :rich_texts,
+        optional: true,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichText}
+      },
+      %{
+        description:
+          "Approximate quote position in the original message in UTF-16 code units as specified by the sender. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.",
         name: :position,
         optional: false,
         type: :integer
@@ -2213,6 +2608,12 @@ At most one of the optional fields can be present in any given update.", [
         type: Telegex.Type.Voice
       },
       %{
+        description: "Optional. Message is an HTML widget, information about the widget",
+        name: :widget,
+        optional: true,
+        type: Telegex.Type.Widget
+      },
+      %{
         description: "Optional. True, if the message media is covered by a spoiler animation",
         name: :has_media_spoiler,
         optional: true,
@@ -2286,28 +2687,35 @@ At most one of the optional fields can be present in any given update.", [
   deftype(ReplyParameters, "Describes reply parameters for the message that is being sent.", [
     %{
       description:
-        "Identifier of the message that will be replied to in the current chat, or in the chat chat_id if it is specified",
+        "Optional. Identifier of the message that will be replied to in the current chat, or in the chat chat_id if it is specified. Required if ephemeral_message_id isn't specified.",
       name: :message_id,
-      optional: false,
+      optional: true,
       type: :integer
     },
     %{
       description:
-        "Optional. If the message to be replied to is from a different chat, unique identifier for the chat or username of the bot, supergroup or channel in the format @username. Not supported for messages sent on behalf of a business account and messages from channel direct messages chats.",
+        "Optional. If the message to be replied to is from a different chat, unique identifier for the chat or username of the bot, supergroup, or channel in the format @username. Not supported for messages sent on behalf of a business account, messages from channel direct messages chats and ephemeral messages.",
       name: :chat_id,
       optional: true,
       type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
     },
     %{
       description:
-        "Optional. Pass True if the message should be sent even if the specified message to be replied to is not found. Always False for replies in another chat or forum topic. Always True for messages sent on behalf of a business account.",
+        "Optional. Identifier of the incoming ephemeral message that will be replied to in the current chat. A reply to an ephemeral message must itself be an ephemeral message. An ephemeral message may only be replied to within 15 seconds of being sent. Required if message_id isn't specified.",
+      name: :ephemeral_message_id,
+      optional: true,
+      type: :integer
+    },
+    %{
+      description:
+        "Optional. Pass True if the message should be sent even if the specified message to be replied to is not found. Always False for replies in another chat or forum topic, and sent ephemeral messages. Always True for messages sent on behalf of a business account.",
       name: :allow_sending_without_reply,
       optional: true,
       type: :boolean
     },
     %{
       description:
-        "Optional. Quoted part of the message to be replied to; 0-1024 characters after entities parsing. The quote must be an exact substring of the message to be replied to, including bold, italic, underline, strikethrough, spoiler, custom_emoji, and date_time entities. The message will fail to send if the quote isn't found in the original message.",
+        "Optional. Quoted part of the message to be replied to; 0-1024 characters after entities parsing. The quote must be an exact substring of the message to be replied to, including bold, italic, underline, strikethrough, spoiler, custom_emoji, and date_time entities. The message will fail to send if the quote isn't found in the original message. Ignored for ephemeral messages.",
       name: :quote,
       optional: true,
       type: :string
@@ -2327,7 +2735,15 @@ At most one of the optional fields can be present in any given update.", [
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
     },
     %{
-      description: "Optional. Position of the quote in the original message in UTF-16 code units",
+      description:
+        "Optional. A JSON-serialized list of quoted parts of the rich message to be replied to. Must contain one element for each quoted text of the message in the order of their appearance. Each of the following is a separate quoted text: the text of a paragraph, a heading, a preformatted block, a footer, or a mathematical expression; the text and the credit of a block quotation or a pull quotation; the summary of a details block; the caption and each cell of a table; the text and the credit of a caption of a media block, a collage, a slideshow, or a map. Texts of blocks nested in lists, block quotations, details, collages, and slideshows are separate quoted texts too. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept, and rich texts must be nested in the same way as in the message received from the server. Mathematical expressions must be quoted entirely. Buttons in RichBlockButtons, anchors and dividers can't be quoted. Up to 32 quoted texts with a total length of up to 1024 characters can be specified. Only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them are kept in the quote; other rich text types are replaced with their text. If non-empty, then quote, quote_parse_mode and quote_entities are ignored.",
+      name: :quote_rich_texts,
+      optional: true,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichText}
+    },
+    %{
+      description:
+        "Optional. Position of the quote in the original message in UTF-16 code units. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.",
       name: :quote_position,
       optional: true,
       type: :integer
@@ -2345,6 +2761,34 @@ At most one of the optional fields can be present in any given update.", [
       type: :string
     }
   ])
+
+  deftype(
+    EphemeralMessageParameters,
+    "Describes the parameters of an ephemeral message to be sent.",
+    [
+      %{
+        description:
+          "Optional. Identifier of the user who will receive the message; required unless the message is sent as an ephemeral reply to a callback query. If omitted, then the parameter chat_id of the method is ignored. If specified together with callback_query_id, then it must be the identifier of the user who pressed the button. Must be omitted for messages sent in chats where the bot isn't a member, unless the message is a reply to an ephemeral message. It is not guaranteed that the user will receive the message, especially if they are offline. See here for more details.",
+        name: :receiver_user_id,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description:
+          "Optional. Identifier of the callback query which triggered the message, if any. If specified and receiver_user_id is omitted, then the message is sent as an ephemeral reply to the callback query and will be shown only to the user who pressed the button. Ephemeral replies can't be sent to callback queries from messages in channel direct messages chats. The bot must still answer the callback query using answerCallbackQuery.",
+        name: :callback_query_id,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Pass True if the ephemeral message must be shown in place of the original message. Must be False for callback queries from ephemeral messages, which must be edited using regular editEphemeralMessage… methods.",
+        name: :replace_callback_query_message,
+        optional: true,
+        type: :boolean
+      }
+    ]
+  )
 
   deftype(MessageOriginUser, "The message was originally sent by a known user.", [
     %{
@@ -2536,7 +2980,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
         name: :file_size,
         optional: true,
         type: :integer
@@ -2593,7 +3037,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
         name: :file_size,
         optional: true,
         type: :integer
@@ -2644,7 +3088,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
         name: :file_size,
         optional: true,
         type: :integer
@@ -2661,14 +3105,14 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Identifier for the video file which can be used to download or reuse the file",
+        "Identifier for the video file, which can be used to download or reuse the file",
       name: :file_id,
       optional: false,
       type: :string
     },
     %{
       description:
-        "Unique identifier for the video file which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.",
+        "Unique identifier for the video file, which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.",
       name: :file_unique_id,
       optional: false,
       type: :string
@@ -2699,7 +3143,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
       name: :file_size,
       optional: true,
       type: :integer
@@ -2746,7 +3190,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
       name: :file_size,
       optional: true,
       type: :integer
@@ -2823,57 +3267,53 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
       name: :file_size,
       optional: true,
       type: :integer
     }
   ])
 
-  deftype(
-    VideoNote,
-    "This object represents a video message (available in Telegram apps as of v.4.0).",
-    [
-      %{
-        description: "Identifier for this file, which can be used to download or reuse the file",
-        name: :file_id,
-        optional: false,
-        type: :string
-      },
-      %{
-        description:
-          "Unique identifier for this file, which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.",
-        name: :file_unique_id,
-        optional: false,
-        type: :string
-      },
-      %{
-        description:
-          "Video width and height (diameter of the video message) as defined by the sender",
-        name: :length,
-        optional: false,
-        type: :integer
-      },
-      %{
-        description: "Duration of the video in seconds as defined by the sender",
-        name: :duration,
-        optional: false,
-        type: :integer
-      },
-      %{
-        description: "Optional. Video thumbnail",
-        name: :thumbnail,
-        optional: true,
-        type: Telegex.Type.PhotoSize
-      },
-      %{
-        description: "Optional. File size in bytes",
-        name: :file_size,
-        optional: true,
-        type: :integer
-      }
-    ]
-  )
+  deftype(VideoNote, "This object represents a video message.", [
+    %{
+      description: "Identifier for this file, which can be used to download or reuse the file",
+      name: :file_id,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "Unique identifier for this file, which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.",
+      name: :file_unique_id,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "Video width and height (diameter of the video message) as defined by the sender",
+      name: :length,
+      optional: false,
+      type: :integer
+    },
+    %{
+      description: "Duration of the video in seconds as defined by the sender",
+      name: :duration,
+      optional: false,
+      type: :integer
+    },
+    %{
+      description: "Optional. Video thumbnail",
+      name: :thumbnail,
+      optional: true,
+      type: Telegex.Type.PhotoSize
+    },
+    %{
+      description: "Optional. File size in bytes",
+      name: :file_size,
+      optional: true,
+      type: :integer
+    }
+  ])
 
   deftype(Voice, "This object represents a voice note.", [
     %{
@@ -2903,10 +3343,48 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+        "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
       name: :file_size,
       optional: true,
       type: :integer
+    }
+  ])
+
+  deftype(Widget, "This object describes an HTML widget.", [
+    %{
+      description:
+        "Optional. Unique identifier of the shared widget, which can be used to send the widget again using the method sendSharedWidget; omitted if the widget isn't shared",
+      name: :id,
+      optional: true,
+      type: :string
+    },
+    %{
+      description:
+        "Optional. Width of the widget in logical pixels; omitted if the widget must occupy the whole width of the message bubble",
+      name: :width,
+      optional: true,
+      type: :integer
+    },
+    %{
+      description:
+        "Optional. Height of the widget in logical pixels; omitted if the height of the widget isn't fixed",
+      name: :height,
+      optional: true,
+      type: :integer
+    },
+    %{description: "HTML code of the widget", name: :html, optional: false, type: :string},
+    %{
+      description:
+        "Optional. Public data of the widget, which is available wherever the widget is shown. All messages with a shared widget have the same public data.",
+      name: :public_data,
+      optional: true,
+      type: :string
+    },
+    %{
+      description: "Optional. Data of the widget, which is specific to the message",
+      name: :chat_data,
+      optional: true,
+      type: :string
     }
   ])
 
@@ -2925,7 +3403,7 @@ At most one of the optional fields can be present in any given update.", [
     }
   ])
 
-  deftype(PaidMediaLivePhoto, "", [
+  deftype(PaidMediaLivePhoto, "The paid media is a live photo.", [
     %{
       description: "Type of the paid media, always “live_photo”",
       name: :type,
@@ -2998,7 +3476,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Contact's user identifier in Telegram. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Optional. Contact's user identifier in Telegram. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :user_id,
       optional: true,
       type: :integer
@@ -3027,6 +3505,10 @@ At most one of the optional fields can be present in any given update.", [
     }
   ])
 
+  deftype(Link, "Represents an HTTP link.", [
+    %{description: "URL of the link", name: :url, optional: false, type: :string}
+  ])
+
   deftype(PollMedia, "At most one of the optional fields can be present in any given object.", [
     %{
       description: "Optional. Media is an animation, information about the animation",
@@ -3047,6 +3529,12 @@ At most one of the optional fields can be present in any given update.", [
       name: :document,
       optional: true,
       type: Telegex.Type.Document
+    },
+    %{
+      description: "Optional. The HTTP link attached to the poll option",
+      name: :link,
+      optional: true,
+      type: Telegex.Type.Link
     },
     %{
       description: "Optional. Media is a live photo, information about the live photo",
@@ -3149,14 +3637,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Mode for parsing entities in the text. See formatting options for more details. Currently, only custom emoji entities are allowed",
+          "Optional. Mode for parsing entities in the text. See formatting options for more details. Currently, only custom emoji entities are allowed.",
         name: :text_parse_mode,
         optional: true,
         type: :string
       },
       %{
         description:
-          "Optional. A JSON-serialized list of special entities that appear in the poll option text. It can be specified instead of text_parse_mode",
+          "Optional. A JSON-serialized list of special entities that appear in the poll option text. It can be specified instead of text_parse_mode.",
         name: :text_entities,
         optional: true,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
@@ -3254,21 +3742,21 @@ At most one of the optional fields can be present in any given update.", [
       type: :boolean
     },
     %{
-      description: "True, if the poll allows to change the chosen answer options",
+      description: "True, if the poll allows changing the chosen answer options",
       name: :allows_revoting,
       optional: false,
       type: :boolean
     },
     %{
       description:
-        "True if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours",
+        "True, if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours",
       name: :members_only,
       optional: false,
       type: :boolean
     },
     %{
       description:
-        "Optional. A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll. If omitted, then users from any country can participate in the poll.",
+        "Optional. A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll. The country code “FT” is used for users with anonymous numbers. If omitted, then users from any country can participate in the poll.",
       name: :country_codes,
       optional: true,
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :string}
@@ -3472,48 +3960,6 @@ At most one of the optional fields can be present in any given update.", [
     }
   ])
 
-  deftype(
-    ChecklistTasksDone,
-    "Describes a service message about checklist tasks marked as done or not done.",
-    [
-      %{
-        description:
-          "Optional. Message containing the checklist whose tasks were marked as done or not done. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.",
-        name: :checklist_message,
-        optional: true,
-        type: Telegex.Type.Message
-      },
-      %{
-        description: "Optional. Identifiers of the tasks that were marked as done",
-        name: :marked_as_done_task_ids,
-        optional: true,
-        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
-      },
-      %{
-        description: "Optional. Identifiers of the tasks that were marked as not done",
-        name: :marked_as_not_done_task_ids,
-        optional: true,
-        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
-      }
-    ]
-  )
-
-  deftype(ChecklistTasksAdded, "Describes a service message about tasks added to a checklist.", [
-    %{
-      description:
-        "Optional. Message containing the checklist to which the tasks were added. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.",
-      name: :checklist_message,
-      optional: true,
-      type: Telegex.Type.Message
-    },
-    %{
-      description: "List of tasks added to the checklist",
-      name: :tasks,
-      optional: false,
-      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.ChecklistTask}
-    }
-  ])
-
   deftype(Location, "This object represents a point on the map.", [
     %{
       description: "Latitude as defined by the sender",
@@ -3543,7 +3989,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. The direction in which user is moving, in degrees; 1-360. For active live locations only.",
+        "Optional. The direction in which the user is moving, in degrees; 1-360. For active live locations only.",
       name: :heading,
       optional: true,
       type: :integer
@@ -3559,7 +4005,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(Venue, "This object represents a venue.", [
     %{
-      description: "Venue location. Can't be a live location",
+      description: "Venue location. Can't be a live location.",
       name: :location,
       optional: false,
       type: Telegex.Type.Location
@@ -3673,10 +4119,62 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Information about the bot. Token of the bot can be fetched using the method getManagedBotToken.",
+          "Information about the bot. The token of the bot can be fetched using the method getManagedBotToken.",
         name: :bot,
         optional: false,
         type: Telegex.Type.User
+      }
+    ]
+  )
+
+  deftype(
+    BotSubscriptionUpdated,
+    "This object contains information about changes to a user payment subscription toward the current bot.",
+    [
+      %{
+        description: "User who subscribed for payments toward the bot",
+        name: :user,
+        optional: false,
+        type: Telegex.Type.User
+      },
+      %{
+        description: "Bot-specified invoice payload",
+        name: :invoice_payload,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "The new state of the subscription. Currently, it can be one of “canceled” if the user canceled the subscription, “active” if the user re-enabled a previously canceled subscription, or “failed” if payment for the subscription failed.",
+        name: :state,
+        optional: false,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    MessageGenerationStopped,
+    "This object describes an update about a user stopping message generation.",
+    [
+      %{
+        description: "Chat in which the message is generated",
+        name: :chat,
+        optional: false,
+        type: Telegex.Type.Chat
+      },
+      %{
+        description:
+          "Optional. Unique identifier of the message thread in which the message is generated",
+        name: :message_thread_id,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description: "Unique identifier of the message draft which was stopped",
+        name: :draft_id,
+        optional: false,
+        type: :integer
       }
     ]
   )
@@ -3892,7 +4390,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. True, if the background fill must be applied only to the pattern itself. All other pixels are black in this case. For dark themes only",
+          "Optional. True, if the background fill must be applied only to the pattern itself. All other pixels are black in this case. For dark themes only.",
         name: :is_inverted,
         optional: true,
         type: :boolean
@@ -3933,6 +4431,80 @@ At most one of the optional fields can be present in any given update.", [
       type: Telegex.Type.BackgroundType
     }
   ])
+
+  deftype(
+    ChecklistTasksDone,
+    "Describes a service message about checklist tasks marked as done or not done.",
+    [
+      %{
+        description:
+          "Optional. Message containing the checklist whose tasks were marked as done or not done. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.",
+        name: :checklist_message,
+        optional: true,
+        type: Telegex.Type.Message
+      },
+      %{
+        description: "Optional. Identifiers of the tasks that were marked as done",
+        name: :marked_as_done_task_ids,
+        optional: true,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
+      },
+      %{
+        description: "Optional. Identifiers of the tasks that were marked as not done",
+        name: :marked_as_not_done_task_ids,
+        optional: true,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
+      }
+    ]
+  )
+
+  deftype(ChecklistTasksAdded, "Describes a service message about tasks added to a checklist.", [
+    %{
+      description:
+        "Optional. Message containing the checklist to which the tasks were added. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.",
+      name: :checklist_message,
+      optional: true,
+      type: Telegex.Type.Message
+    },
+    %{
+      description: "List of tasks added to the checklist",
+      name: :tasks,
+      optional: false,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.ChecklistTask}
+    }
+  ])
+
+  deftype(
+    CommunityChatAdded,
+    "Describes a service message about a chat or a bot being added to a community.",
+    [
+      %{
+        description: "The new community to which the chat or the bot belongs",
+        name: :community,
+        optional: false,
+        type: Telegex.Type.Community
+      }
+    ]
+  )
+
+  deftype(
+    CommunityChatJoined,
+    "Describes a service message about a chat being joined by a user from a community.",
+    [
+      %{
+        description: "The community from which the chat was joined",
+        name: :community,
+        optional: false,
+        type: Telegex.Type.Community
+      }
+    ]
+  )
+
+  deftype(
+    CommunityChatRemoved,
+    "Describes a service message about a chat or a bot being removed from a community. Currently holds no information.",
+    []
+  )
 
   deftype(
     ForumTopicCreated,
@@ -3995,13 +4567,13 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     GeneralForumTopicHidden,
-    "This object represents a service message about General forum topic hidden in the chat. Currently holds no information.",
+    "This object represents a service message about the General forum topic hidden in the chat. Currently holds no information.",
     []
   )
 
   deftype(
     GeneralForumTopicUnhidden,
-    "This object represents a service message about General forum topic unhidden in the chat. Currently holds no information.",
+    "This object represents a service message about the General forum topic unhidden in the chat. Currently holds no information.",
     []
   )
 
@@ -4055,7 +4627,7 @@ At most one of the optional fields can be present in any given update.", [
         type: :integer
       },
       %{
-        description: "Information about users shared with the bot.",
+        description: "Information about users shared with the bot",
         name: :users,
         optional: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.SharedUser}
@@ -4075,20 +4647,20 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Identifier of the shared chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier. The bot may not have access to the chat and could be unable to use this identifier, unless the chat is already known to the bot by some other means.",
+          "Identifier of the shared chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier. The bot may not have access to the chat and could be unable to use this identifier, unless the chat is already known to the bot by some other means.",
         name: :chat_id,
         optional: false,
         type: :integer
       },
       %{
-        description: "Optional. Title of the chat, if the title was requested by the bot.",
+        description: "Optional. Title of the chat, if the title was requested by the bot",
         name: :title,
         optional: true,
         type: :string
       },
       %{
         description:
-          "Optional. Username of the chat, if the username was requested by the bot and available.",
+          "Optional. Username of the chat, if the username was requested by the bot and available",
         name: :username,
         optional: true,
         type: :string
@@ -4105,7 +4677,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     WriteAccessAllowed,
-    "This object represents a service message about a user allowing a bot to write messages after adding it to the attachment menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess.",
+    "This object represents a service message about a user allowing a bot to write messages after adding it to the attachment menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or about a user being invited to the private chat with the bot by the owner of the bot.",
     [
       %{
         description:
@@ -4127,6 +4699,13 @@ At most one of the optional fields can be present in any given update.", [
         name: :from_attachment_menu,
         optional: true,
         type: :boolean
+      },
+      %{
+        description:
+          "Optional. The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link https://t.me/botinvite/<bot_username>.",
+        name: :inviter,
+        optional: true,
+        type: Telegex.Type.User
       }
     ]
   )
@@ -4196,7 +4775,7 @@ At most one of the optional fields can be present in any given update.", [
     "Describes a service message about a change in the price of direct messages sent to a channel chat.",
     [
       %{
-        description: "True, if direct messages are enabled for the channel chat; false otherwise",
+        description: "True, if direct messages are enabled for the channel chat; False otherwise",
         name: :are_direct_messages_enabled,
         optional: false,
         type: :boolean
@@ -4290,14 +4869,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Currency in which the payment was made. Currently, one of “XTR” for Telegram Stars or “TON” for toncoins",
+          "Currency in which the payment was made. Currently, one of “XTR” for Telegram Stars or “TON” for TON grams.",
         name: :currency,
         optional: false,
         type: :string
       },
       %{
         description:
-          "Optional. The amount of the currency that was received by the channel in nanotoncoins; for payments in toncoins only",
+          "Optional. The amount of the currency that was received by the channel in nanograms; for payments in TON grams only",
         name: :amount,
         optional: true,
         type: :integer
@@ -4334,6 +4913,41 @@ At most one of the optional fields can be present in any given update.", [
   )
 
   deftype(
+    PaidMessagesWaived,
+    "Describes a service message about the sender of the message using a link of the other user, which allows sending messages to the user without paying Telegram Stars. Currently holds no information.",
+    []
+  )
+
+  deftype(TonWalletTransfer, "Describes a service message about a transfer with a TON wallet.", [
+    %{
+      description:
+        "Unique identifier of the transaction; may be empty if the transfer hasn't been sent yet",
+      name: :transaction_id,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Address of the transfer peer in the TON blockchain",
+      name: :peer_address,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "The amount of transferred cryptocurrency, in the smallest units of the cryptocurrency, as a decimal number; negative for outgoing transfers",
+      name: :amount,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Optional. Comment added to the transfer; omitted if the comment is encrypted",
+      name: :comment,
+      optional: true,
+      type: :string
+    }
+  ])
+
+  deftype(
     GiveawayCreated,
     "This object represents a service message about the creation of a scheduled giveaway.",
     [
@@ -4362,7 +4976,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "The number of users which are supposed to be selected as winners of the giveaway",
+        "The number of users who are supposed to be selected as winners of the giveaway",
       name: :winner_count,
       optional: false,
       type: :integer
@@ -4381,7 +4995,7 @@ At most one of the optional fields can be present in any given update.", [
       type: :boolean
     },
     %{
-      description: "Optional. Description of additional giveaway prize",
+      description: "Optional. Description of an additional giveaway prize",
       name: :prize_description,
       optional: true,
       type: :string
@@ -4485,7 +5099,7 @@ At most one of the optional fields can be present in any given update.", [
         type: :boolean
       },
       %{
-        description: "Optional. Description of additional giveaway prize",
+        description: "Optional. Description of an additional giveaway prize",
         name: :prize_description,
         optional: true,
         type: :string
@@ -4535,7 +5149,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. URL to use for the link preview. If empty, then the first URL found in the message text will be used",
+        "Optional. URL to use for the link preview. If empty, then the first URL found in the message text will be used.",
       name: :url,
       optional: true,
       type: :string
@@ -4566,14 +5180,14 @@ At most one of the optional fields can be present in any given update.", [
   deftype(SuggestedPostPrice, "Describes the price of a suggested post.", [
     %{
       description:
-        "Currency in which the post will be paid. Currently, must be one of “XTR” for Telegram Stars or “TON” for toncoins",
+        "Currency in which the post will be paid. Currently, must be one of “XTR” for Telegram Stars or “TON” for TON grams.",
       name: :currency,
       optional: false,
       type: :string
     },
     %{
       description:
-        "The amount of the currency that will be paid for the post in the smallest units of the currency, i.e. Telegram Stars or nanotoncoins. Currently, price in Telegram Stars must be between 5 and 100000, and price in nanotoncoins must be between 10000000 and 10000000000000.",
+        "The amount of the currency that will be paid for the post in the smallest units of the currency, i.e. Telegram Stars or nanograms. Currently, price in Telegram Stars must be between 5 and 100000, and price in nanograms must be between 10000000 and 10000000000000.",
       name: :amount,
       optional: false,
       type: :integer
@@ -4617,7 +5231,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Proposed send date of the post. If specified, then the date must be between 300 second and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.",
+          "Optional. Proposed send date of the post. If specified, then the date must be between 300 seconds and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.",
         name: :send_date,
         optional: true,
         type: :integer
@@ -4628,21 +5242,21 @@ At most one of the optional fields can be present in any given update.", [
   deftype(DirectMessagesTopic, "Describes a topic of a direct messages chat.", [
     %{
       description:
-        "Unique identifier of the topic. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Unique identifier of the topic. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :topic_id,
       optional: false,
       type: :integer
     },
     %{
       description:
-        "Optional. Information about the user that created the topic. Currently, it is always present",
+        "Optional. Information about the user that created the topic. Currently, it is always present.",
       name: :user,
       optional: true,
       type: Telegex.Type.User
     }
   ])
 
-  deftype(UserProfilePhotos, "This object represent a user's profile pictures.", [
+  deftype(UserProfilePhotos, "This object represents a user's profile pictures.", [
     %{
       description: "Total number of profile pictures the target user has",
       name: :total_count,
@@ -4694,7 +5308,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.",
+          "Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.",
         name: :file_size,
         optional: true,
         type: :integer
@@ -4738,21 +5352,21 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Requests clients to always show the keyboard when the regular keyboard is hidden. Defaults to false, in which case the custom keyboard can be hidden and opened with a keyboard icon.",
+          "Optional. Requests clients to always show the keyboard when the regular keyboard is hidden. Defaults to False, in which case the custom keyboard can be hidden and opened with a keyboard icon.",
         name: :is_persistent,
         optional: true,
         type: :boolean
       },
       %{
         description:
-          "Optional. Requests clients to resize the keyboard vertically for optimal fit (e.g., make the keyboard smaller if there are just two rows of buttons). Defaults to false, in which case the custom keyboard is always of the same height as the app's standard keyboard.",
+          "Optional. Requests clients to resize the keyboard vertically for optimal fit (e.g., make the keyboard smaller if there are just two rows of buttons). Defaults to False, in which case the custom keyboard is always of the same height as the app's standard keyboard.",
         name: :resize_keyboard,
         optional: true,
         type: :boolean
       },
       %{
         description:
-          "Optional. Requests clients to hide the keyboard as soon as it's been used. The keyboard will still be available, but clients will automatically display the usual letter-keyboard in the chat - the user can press a special button in the input field to see the custom keyboard again. Defaults to false.",
+          "Optional. Requests clients to hide the keyboard as soon as it's been used. The keyboard will still be available, but clients will automatically display the usual letter-keyboard in the chat - the user can press a special button in the input field to see the custom keyboard again. Defaults to False.",
         name: :one_time_keyboard,
         optional: true,
         type: :boolean
@@ -4766,8 +5380,15 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Use this parameter if you want to show the keyboard to specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.\n\nExample: A user requests to change the bot's language, bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.",
+          "Optional. Use this parameter if you want to show the keyboard to specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.\n\nExample: A user requests to change the bot's language, and the bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.",
         name: :selective,
+        optional: true,
+        type: :boolean
+      },
+      %{
+        description:
+          "Optional. Pass True if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'",
+        name: :force_reply,
         optional: true,
         type: :boolean
       }
@@ -4780,7 +5401,7 @@ At most one of the optional fields can be present in any given update.", [
     [
       %{
         description:
-          "Text of the button. If none of the fields other than text, icon_custom_emoji_id, and style are used, it will be sent as a message when the button is pressed",
+          "Text of the button. If none of the fields other than text, icon_custom_emoji_id, and style are used, it will be sent as a message when the button is pressed.",
         name: :text,
         optional: false,
         type: :string
@@ -4815,7 +5436,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the @BotFather Mini App. Available in private chats only.",
+          "Optional. If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the @BotFather Mini App or using the parameter can_manage_bots of the method setMySettings. Available in private chats only.",
         name: :request_managed_bot,
         optional: true,
         type: Telegex.Type.KeyboardButtonRequestManagedBot
@@ -4857,7 +5478,7 @@ At most one of the optional fields can be present in any given update.", [
     [
       %{
         description:
-          "Signed 32-bit identifier of the request that will be received back in the UsersShared object. Must be unique within the message",
+          "Signed 32-bit identifier of the request that will be received back in the UsersShared object. Must be unique within the message.",
         name: :request_id,
         optional: false,
         type: :integer
@@ -4905,18 +5526,18 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     KeyboardButtonRequestChat,
-    "This object defines the criteria used to request a suitable chat. Information about the selected chat will be shared with the bot when the corresponding button is pressed. The bot will be granted requested rights in the chat if appropriate. More about requesting chats ».",
+    "This object defines the criteria used to request a suitable chat. Information about the selected chat will be shared with the bot when the corresponding button is pressed. The bot will be granted the requested rights in the chat if appropriate. More about requesting chats ».",
     [
       %{
         description:
-          "Signed 32-bit identifier of the request, which will be received back in the ChatShared object. Must be unique within the message",
+          "Signed 32-bit identifier of the request, which will be received back in the ChatShared object. Must be unique within the message.",
         name: :request_id,
         optional: false,
         type: :integer
       },
       %{
         description:
-          "Pass True to request a channel chat, pass False to request a group or a supergroup chat.",
+          "Pass True to request a channel chat, pass False to request a group or a supergroup chat",
         name: :chat_is_channel,
         optional: false,
         type: :boolean
@@ -4989,7 +5610,8 @@ At most one of the optional fields can be present in any given update.", [
     "This object defines the parameters for the creation of a managed bot. Information about the created bot will be shared with the bot using the update managed_bot and a Message with the field managed_bot_created.",
     [
       %{
-        description: "Signed 32-bit identifier of the request. Must be unique within the message",
+        description:
+          "Signed 32-bit identifier of the request. Must be unique within the message.",
         name: :request_id,
         optional: false,
         type: :integer
@@ -5001,7 +5623,8 @@ At most one of the optional fields can be present in any given update.", [
         type: :string
       },
       %{
-        description: "Optional. Suggested username for the bot",
+        description:
+          "Optional. Suggested username for the bot. The username must end with “bot”. If the user creating the bot has a Telegram Premium subscription, then the username can also end with “agent”, “ai”, “app”, “game”, or “gay”; in this case, the username will be assigned to the bot as a secondary username, and a regular username ending with “bot” will be assigned to the bot automatically.",
         name: :suggested_username,
         optional: true,
         type: :string
@@ -5011,7 +5634,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     KeyboardButtonPollType,
-    "This object represents type of a poll, which is allowed to be created and sent when the corresponding button is pressed.",
+    "This object represents the type of a poll, which is allowed to be created and sent when the corresponding button is pressed.",
     [
       %{
         description:
@@ -5029,14 +5652,14 @@ At most one of the optional fields can be present in any given update.", [
     [
       %{
         description:
-          "Requests clients to remove the custom keyboard (user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use one_time_keyboard in ReplyKeyboardMarkup)",
+          "Requests clients to remove the custom keyboard (the user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use one_time_keyboard in ReplyKeyboardMarkup)",
         name: :remove_keyboard,
         optional: false,
         type: :boolean
       },
       %{
         description:
-          "Optional. Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.\n\nExample: A user votes in a poll, bot returns confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.",
+          "Optional. Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.\n\nExample: A user votes in a poll, and the bot returns a confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.",
         name: :selective,
         optional: true,
         type: :boolean
@@ -5060,6 +5683,13 @@ At most one of the optional fields can be present in any given update.", [
             elem_type: Telegex.Type.InlineKeyboardButton
           }
         }
+      },
+      %{
+        description:
+          "Optional. Pass True if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'. The value of the field can't be changed when the inline keyboard is edited.",
+        name: :force_reply,
+        optional: true,
+        type: :boolean
       }
     ]
   )
@@ -5099,14 +5729,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method answerWebAppQuery. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account.",
+          "Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method answerWebAppQuery. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account and ephemeral messages.",
         name: :web_app,
         optional: true,
         type: Telegex.Type.WebAppInfo
       },
       %{
         description:
-          "Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget.",
+          "Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget. Not supported for ephemeral messages.",
         name: :login_url,
         optional: true,
         type: Telegex.Type.LoginUrl
@@ -5134,7 +5764,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Description of the button that copies the specified text to the clipboard.",
+          "Optional. Description of the button that copies the specified text to the clipboard",
         name: :copy_text,
         optional: true,
         type: Telegex.Type.CopyTextButton
@@ -5148,17 +5778,23 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Specify True, to send a Pay button. Substrings “” and “XTR” in the buttons's text will be replaced with a Telegram Star icon.\n\nNOTE: This type of button must always be the first button in the first row and can only be used in invoice messages.",
+          "Optional. Specify True to send a Pay button. Substrings “” and “XTR” in the button's text will be replaced with a Telegram Star icon.\n\nNOTE: This type of button must always be the first button in the first row and can only be used in invoice messages.",
         name: :pay,
         optional: true,
         type: :boolean
+      },
+      %{
+        description: "Optional. If set, then the button is disabled and does nothing",
+        name: :disabled,
+        optional: true,
+        type: Telegex.Type.DisabledButton
       }
     ]
   )
 
   deftype(
     LoginUrl,
-    "This object represents a parameter of the inline keyboard button used to automatically authorize a user. Serves as a great replacement for the Telegram Login Widget when the user is coming from Telegram. All the user needs to do is tap/click a button and confirm that they want to log in:",
+    "This object represents a parameter of the inline keyboard button used to automatically authorize a user. It serves as a great replacement for the Telegram Login Widget when the user is coming from Telegram. All the user needs to do is tap/click a button and confirm that they want to log in:",
     [
       %{
         description:
@@ -5168,21 +5804,21 @@ At most one of the optional fields can be present in any given update.", [
         type: :string
       },
       %{
-        description: "Optional. New text of the button in forwarded messages.",
+        description: "Optional. New text of the button in forwarded messages",
         name: :forward_text,
         optional: true,
         type: :string
       },
       %{
         description:
-          "Optional. Username of a bot, which will be used for user authorization. See Setting up a bot for more details. If not specified, the current bot's username will be assumed. The url's domain must be the same as the domain linked with the bot. See Linking your domain to the bot for more details.",
+          "Optional. Username of a bot, which will be used for user authorization; not supported in RichMessageButton. See Setting up a bot for more details. If not specified, the current bot's username will be assumed. The url's domain must be the same as the domain linked with the bot. See Linking your domain to the bot for more details.",
         name: :bot_username,
         optional: true,
         type: :string
       },
       %{
         description:
-          "Optional. Pass True to request the permission for your bot to send messages to the user.",
+          "Optional. Pass True to request the permission for your bot to send messages to the user",
         name: :request_write_access,
         optional: true,
         type: :boolean
@@ -5196,7 +5832,7 @@ At most one of the optional fields can be present in any given update.", [
     [
       %{
         description:
-          "Optional. The default inline query to be inserted in the input field. If left empty, only the bot's username will be inserted",
+          "Optional. The default inline query to be inserted in the input field. If left empty, only the bot's username will be inserted.",
         name: :query,
         optional: true,
         type: :string
@@ -5242,8 +5878,14 @@ At most one of the optional fields can be present in any given update.", [
   )
 
   deftype(
+    DisabledButton,
+    "This object represents a disabled button which does nothing. Currently holds no information.",
+    []
+  )
+
+  deftype(
     CallbackQuery,
-    "This object represents an incoming callback query from a callback button in an inline keyboard. If the button that originated the query was attached to a message sent by the bot, the field message will be present. If the button was attached to a message sent via the bot (in inline mode), the field inline_message_id will be present. Exactly one of the fields data or game_short_name will be present.",
+    "This object represents an incoming callback query from a callback button in an inline keyboard or in a rich message. If the button that originated the query belongs to a message sent by the bot, the field message will be present, unless the field inline_message_id is used instead as specified by the parameter callback_query_mode of the method setMySettings. If the button belongs to a message sent via the bot (in inline mode), the field inline_message_id will be present. Exactly one of the fields data or game_short_name will be present.",
     [
       %{
         description: "Unique identifier for this query",
@@ -5261,7 +5903,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Identifier of the message sent via the bot in inline mode, that originated the query.",
+          "Optional. Identifier of the message sent via the bot in inline mode, that originated the query. Can also be present for messages sent by the bot, depending on the parameter callback_query_mode of the method setMySettings.",
         name: :inline_message_id,
         optional: true,
         type: :string
@@ -5275,7 +5917,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Data associated with the callback button. Be aware that the message originated the query can contain no callback buttons with this data.",
+          "Optional. Data associated with the callback button. Be aware that the message that originated the query can contain no callback buttons with this data.",
         name: :data,
         optional: true,
         type: :string
@@ -5290,13 +5932,206 @@ At most one of the optional fields can be present in any given update.", [
     ]
   )
 
+  deftype(WidgetQueryTypeData, "The query contains data for the bot.", [
+    %{
+      description: "Type of the query, always “data”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "Optional. TON wallet card of the user who sent the query, if it was sent to the bot along with the query",
+      name: :wallet_card,
+      optional: true,
+      type: Telegex.Type.TonWalletCard
+    }
+  ])
+
+  deftype(
+    WidgetQueryTypeSignData,
+    "The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain bot<bot_id>, where <bot_id> is the identifier of the bot.",
+    [
+      %{
+        description: "Type of the query, always “sign_data”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The wallet that signed the data",
+        name: :wallet,
+        optional: false,
+        type: Telegex.Type.WidgetQueryWallet
+      },
+      %{
+        description: "JSON-serialized signed data",
+        name: :sign_data,
+        optional: false,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    WidgetQueryTypeSentTransaction,
+    "The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query.",
+    [
+      %{
+        description: "Type of the query, always “sent_transaction”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The wallet from which the transaction was sent",
+        name: :wallet,
+        optional: false,
+        type: Telegex.Type.WidgetQueryWallet
+      },
+      %{
+        description: "Value of msg_hash of the transaction",
+        name: :msg_hash,
+        optional: false,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    WidgetQueryWallet,
+    "This object describes a TON wallet of the user, which is used in a query from a widget.",
+    [
+      %{description: "Address of the wallet", name: :address, optional: false, type: :string},
+      %{
+        description:
+          "Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number",
+        name: :amount,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Optional. Hex-encoded public key of the wallet; omitted if unknown",
+        name: :public_key,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Base64-encoded serialized StateInit of the wallet contract; omitted if and only if public_key is omitted",
+        name: :state_init,
+        optional: true,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    WidgetQuery,
+    "This object represents an incoming query from a widget in a message sent by the bot or via the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.",
+    [
+      %{
+        description: "Unique identifier for this query",
+        name: :id,
+        optional: false,
+        type: :string
+      },
+      %{description: "Sender", name: :from, optional: false, type: Telegex.Type.User},
+      %{
+        description:
+          "Optional. Chat with the message containing the widget; omitted if the widget is in an inline message",
+        name: :chat,
+        optional: true,
+        type: Telegex.Type.Chat
+      },
+      %{
+        description:
+          "Optional. Identifier of the message containing the widget; omitted if the widget is in an inline message",
+        name: :message_id,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description: "Optional. Identifier of the inline message containing the widget",
+        name: :inline_message_id,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Global identifier, uniquely corresponding to the chat to which the message with the widget was sent",
+        name: :chat_instance,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. For widgets in inline messages, type of the chat to which the message was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”.",
+        name: :chat_type,
+        optional: true,
+        type: :string
+      },
+      %{
+        description: "Type of the query",
+        name: :type,
+        optional: false,
+        type: Telegex.Type.WidgetQueryType
+      },
+      %{
+        description: "Data of the query, 1-64 bytes",
+        name: :data,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Unique identifier of the shared widget, which sent the query; omitted if the widget isn't shared",
+        name: :widget_id,
+        optional: true,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    SharedWidgetQuery,
+    "This object represents an incoming query from a forwarded message with a shared widget created by the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.",
+    [
+      %{
+        description: "Unique identifier for this query",
+        name: :id,
+        optional: false,
+        type: :string
+      },
+      %{description: "Sender", name: :from, optional: false, type: Telegex.Type.User},
+      %{
+        description: "Type of the query",
+        name: :type,
+        optional: false,
+        type: Telegex.Type.WidgetQueryType
+      },
+      %{
+        description: "Data of the query, 1-64 bytes",
+        name: :data,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Unique identifier of the shared widget, which sent the query",
+        name: :widget_id,
+        optional: false,
+        type: :string
+      }
+    ]
+  )
+
   deftype(
     ForceReply,
-    "Upon receiving a message with this object, Telegram clients will display a reply interface to the user (act as if the user has selected the bot's message and tapped 'Reply'). This can be extremely useful if you want to create user-friendly step-by-step interfaces without having to sacrifice privacy mode. Not supported in channels and for messages sent on behalf of a user account.",
+    "Upon receiving a message with this object, Telegram clients will display a reply interface to the user (act as if the user has selected the bot's message and tapped 'Reply'). This can be extremely useful if you want to create user-friendly step-by-step interfaces without having to sacrifice privacy mode. Not supported in channels and for messages sent on behalf of a business account.",
     [
       %{
         description:
-          "Shows reply interface to the user, as if they manually selected the bot's message and tapped 'Reply'",
+          "Shows reply interface to the user, as if they had manually selected the bot's message and tapped 'Reply'",
         name: :force_reply,
         optional: false,
         type: :boolean
@@ -5317,6 +6152,17 @@ At most one of the optional fields can be present in any given update.", [
       }
     ]
   )
+
+  deftype(Community, "Represents a community (a group of chats).", [
+    %{
+      description:
+        "Unique identifier for this community. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.",
+      name: :id,
+      optional: false,
+      type: :integer
+    },
+    %{description: "Name of the community", name: :name, optional: false, type: :string}
+  ])
 
   deftype(ChatPhoto, "This object represents a chat photo.", [
     %{
@@ -5385,7 +6231,7 @@ At most one of the optional fields can be present in any given update.", [
     %{description: "Optional. Invite link name", name: :name, optional: true, type: :string},
     %{
       description:
-        "Optional. Point in time (Unix timestamp) when the link will expire or has been expired",
+        "Optional. Point in time (Unix timestamp) when the link will expire or has expired",
       name: :expire_date,
       optional: true,
       type: :integer
@@ -5528,9 +6374,16 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted defaults to the value of can_pin_messages.",
+        "Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only",
       name: :can_manage_tags,
       optional: true,
+      type: :boolean
+    },
+    %{
+      description:
+        "True, if the administrator can manage chat welcome messages or directly send them in the case of bots",
+      name: :can_send_welcome_messages,
+      optional: false,
       type: :boolean
     }
   ])
@@ -5568,7 +6421,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Chat invite link, which was used by the user to join the chat; for joining by invite link events only.",
+        "Optional. Chat invite link, which was used by the user to join the chat; for joining by invite link events only",
       name: :invite_link,
       optional: true,
       type: Telegex.Type.ChatInviteLink
@@ -5749,9 +6602,16 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted defaults to the value of can_pin_messages.",
+          "Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only",
         name: :can_manage_tags,
         optional: true,
+        type: :boolean
+      },
+      %{
+        description:
+          "True, if the administrator can manage chat welcome messages or directly send them in the case of bots",
+        name: :can_send_welcome_messages,
+        optional: false,
         type: :boolean
       },
       %{
@@ -5814,7 +6674,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "True, if the user is allowed to send text messages, contacts, giveaways, giveaway winners, invoices, locations and venues",
+          "True, if the user is allowed to send text messages, rich messages, contacts, giveaways, giveaway winners, invoices, locations and venues",
         name: :can_send_messages,
         optional: false,
         type: :boolean
@@ -5863,7 +6723,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "True, if the user is allowed to send animations, games, stickers and use inline bots",
+          "True, if the user is allowed to send animations, games, stickers, widgets and use inline bots",
         name: :can_send_other_messages,
         optional: false,
         type: :boolean
@@ -5913,7 +6773,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Date when restrictions will be lifted for this user; Unix time. If 0, then the user is restricted forever",
+          "Date when restrictions will be lifted for this user; Unix time. If 0, then the user is restricted forever.",
         name: :until_date,
         optional: false,
         type: :integer
@@ -5958,7 +6818,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Date when restrictions will be lifted for this user; Unix time. If 0, then the user is banned forever",
+          "Date when restrictions will be lifted for this user; Unix time. If 0, then the user is banned forever.",
         name: :until_date,
         optional: false,
         type: :integer
@@ -5981,7 +6841,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Identifier of a private chat with the user who sent the join request. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier. The bot can use this identifier for 5 minutes to send messages until the join request is processed, assuming no other administrator contacted the user.",
+        "Identifier of a private chat with the user who sent the join request. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier. The bot can use this identifier for 5 minutes to send messages until the join request is processed, assuming no other administrator contacted the user.",
       name: :user_chat_id,
       optional: false,
       type: :integer
@@ -5992,13 +6852,20 @@ At most one of the optional fields can be present in any given update.", [
       optional: false,
       type: :integer
     },
-    %{description: "Optional. Bio of the user.", name: :bio, optional: true, type: :string},
+    %{description: "Optional. Bio of the user", name: :bio, optional: true, type: :string},
     %{
       description:
         "Optional. Chat invite link that was used by the user to send the join request",
       name: :invite_link,
       optional: true,
       type: Telegex.Type.ChatInviteLink
+    },
+    %{
+      description:
+        "Optional. Identifier of the join request query; for bots assigned to process join requests only. If present, then the bot must call sendChatJoinRequestWebApp or directly call answerChatJoinRequestQuery within 10 seconds.",
+      name: :query_id,
+      optional: true,
+      type: :string
     }
   ])
 
@@ -6008,7 +6875,7 @@ At most one of the optional fields can be present in any given update.", [
     [
       %{
         description:
-          "Optional. True, if the user is allowed to send text messages, contacts, giveaways, giveaway winners, invoices, locations and venues",
+          "Optional. True, if the user is allowed to send text messages, rich messages, contacts, giveaways, giveaway winners, invoices, locations and venues",
         name: :can_send_messages,
         optional: true,
         type: :boolean
@@ -6057,7 +6924,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. True, if the user is allowed to send animations, games, stickers and use inline bots",
+          "Optional. True, if the user is allowed to send animations, games, stickers, widgets and use inline bots",
         name: :can_send_other_messages,
         optional: true,
         type: :boolean
@@ -6085,7 +6952,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. True, if the user is allowed to change the chat title, photo and other settings. Ignored in public supergroups",
+          "Optional. True, if the user is allowed to change the chat title, photo and other settings. Ignored in public supergroups.",
         name: :can_change_info,
         optional: true,
         type: :boolean
@@ -6098,14 +6965,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. True, if the user is allowed to pin messages. Ignored in public supergroups",
+          "Optional. True, if the user is allowed to pin messages. Ignored in public supergroups.",
         name: :can_pin_messages,
         optional: true,
         type: :boolean
       },
       %{
         description:
-          "Optional. True, if the user is allowed to create forum topics. If omitted defaults to the value of can_pin_messages",
+          "Optional. True, if the user is allowed to create forum topics. If omitted, defaults to the value of can_pin_messages.",
         name: :can_manage_topics,
         optional: true,
         type: :boolean
@@ -6209,11 +7076,11 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     UserRating,
-    "This object describes the rating of a user based on their Telegram Star spendings.",
+    "This object describes the rating of a user based on their Telegram Star spending.",
     [
       %{
         description:
-          "Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely reason for concern.",
+          "Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely a reason for concern.",
         name: :level,
         optional: false,
         type: :integer
@@ -6240,45 +7107,242 @@ At most one of the optional fields can be present in any given update.", [
     ]
   )
 
-  deftype(StoryAreaPosition, "Describes the position of a clickable area within a story.", [
+  deftype(
+    AreaPosition,
+    "Describes the position of a rectangle area on a story media or a TON wallet card.",
+    [
+      %{
+        description:
+          "The abscissa of the area's center, as a percentage of the media or the card width",
+        name: :x_percentage,
+        optional: false,
+        type: :float
+      },
+      %{
+        description:
+          "The ordinate of the area's center, as a percentage of the media or the card height",
+        name: :y_percentage,
+        optional: false,
+        type: :float
+      },
+      %{
+        description:
+          "The width of the area's rectangle, as a percentage of the media or the card width",
+        name: :width_percentage,
+        optional: false,
+        type: :float
+      },
+      %{
+        description:
+          "The height of the area's rectangle, as a percentage of the media or the card height",
+        name: :height_percentage,
+        optional: false,
+        type: :float
+      },
+      %{
+        description: "The clockwise rotation angle of the rectangle, in degrees; 0-360",
+        name: :rotation_angle,
+        optional: false,
+        type: :float
+      },
+      %{
+        description:
+          "The radius of the rectangle corner rounding, as a percentage of the media or the card width",
+        name: :corner_radius_percentage,
+        optional: false,
+        type: :float
+      }
+    ]
+  )
+
+  deftype(TonNft, "This object represents an NFT in the TON blockchain.", [
+    %{description: "Address of the NFT", name: :address, optional: false, type: :string},
     %{
-      description: "The abscissa of the area's center, as a percentage of the media width",
-      name: :x_percentage,
-      optional: false,
-      type: :float
+      description:
+        "Optional. Address of the collection to which the NFT belongs; omitted if unknown",
+      name: :collection_address,
+      optional: true,
+      type: :string
     },
     %{
-      description: "The ordinate of the area's center, as a percentage of the media height",
-      name: :y_percentage,
+      description: "Index of the NFT among all NFTs from the collection as a decimal number",
+      name: :index,
       optional: false,
-      type: :float
+      type: :string
+    },
+    %{description: "Name of the NFT", name: :name, optional: false, type: :string},
+    %{description: "Description of the NFT", name: :description, optional: false, type: :string},
+    %{
+      description: "Optional. Attributes of the NFT",
+      name: :attributes,
+      optional: true,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.TonNftAttribute}
     },
     %{
-      description: "The width of the area's rectangle, as a percentage of the media width",
-      name: :width_percentage,
+      description: "Optional. The unique gift corresponding to the NFT",
+      name: :gift,
+      optional: true,
+      type: Telegex.Type.UniqueGift
+    }
+  ])
+
+  deftype(
+    TonNftAttribute,
+    "This object represents an attribute of an NFT in the TON blockchain.",
+    [
+      %{
+        description: "Trait type of the attribute",
+        name: :trait_type,
+        optional: false,
+        type: :string
+      },
+      %{description: "Value of the attribute", name: :value, optional: false, type: :string}
+    ]
+  )
+
+  deftype(TonWalletCardSticker, "This object describes a sticker on a TON wallet card.", [
+    %{
+      description: "Position of the sticker on the card",
+      name: :position,
       optional: false,
-      type: :float
+      type: Telegex.Type.AreaPosition
     },
     %{
-      description: "The height of the area's rectangle, as a percentage of the media height",
-      name: :height_percentage,
+      description: "The NFT shown as the sticker",
+      name: :nft,
       optional: false,
-      type: :float
-    },
+      type: Telegex.Type.TonNft
+    }
+  ])
+
+  deftype(
+    TonWalletCard,
+    "This object describes a TON wallet card, which is shown on the profile page of a user to everyone.",
+    [
+      %{description: "Address of the wallet", name: :address, optional: false, type: :string},
+      %{
+        description:
+          "Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number",
+        name: :amount,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Stickers placed on the card",
+        name: :stickers,
+        optional: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.TonWalletCardSticker
+        }
+      },
+      %{
+        description:
+          "Optional. Address of the NFT of one of the stickers, whose colors must be used for the card background; omitted if the default background must be used",
+        name: :background_nft_address,
+        optional: true,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(EmojiTypeEmoji, "A regular emoji.", [
     %{
-      description: "The clockwise rotation angle of the rectangle, in degrees; 0-360",
-      name: :rotation_angle,
+      description: "Type of the emoji, always “emoji”",
+      name: :type,
       optional: false,
-      type: :float
+      type: :string
+    },
+    %{description: "The emoji", name: :emoji, optional: false, type: :string}
+  ])
+
+  deftype(EmojiTypeCustomEmoji, "A custom emoji.", [
+    %{
+      description: "Type of the emoji, always “custom_emoji”",
+      name: :type,
+      optional: false,
+      type: :string
     },
     %{
       description:
-        "The radius of the rectangle corner rounding, as a percentage of the media width",
-      name: :corner_radius_percentage,
+        "Identifier of the custom emoji. Use getCustomEmojiStickers to get full information about the sticker.",
+      name: :custom_emoji_id,
       optional: false,
-      type: :float
+      type: :string
     }
   ])
+
+  deftype(ChatShareThemeEmoji, "The theme with emoji placed on a background.", [
+    %{
+      description: "Type of the theme, always “emoji”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "The emoji; 0-6 regular or custom emoji",
+      name: :emojis,
+      optional: false,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.EmojiType}
+    },
+    %{
+      description:
+        "Optional. Identifier of the backdrop used as the background; omitted if the default background is used. Use getChatShareThemeBackdrops to get details about the backdrop.",
+      name: :background_backdrop_id,
+      optional: true,
+      type: :integer
+    }
+  ])
+
+  deftype(
+    ChatShareThemeUniqueGift,
+    "The theme based on a unique gift owned by the user or the chat.",
+    [
+      %{
+        description: "Type of the theme, always “unique_gift”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{description: "The gift", name: :gift, optional: false, type: Telegex.Type.UniqueGift}
+    ]
+  )
+
+  deftype(
+    ChatShareThemeBackdrops,
+    "This object contains a list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat.",
+    [
+      %{
+        description: "The list of backdrops",
+        name: :backdrops,
+        optional: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.ChatShareThemeBackdrop
+        }
+      }
+    ]
+  )
+
+  deftype(
+    ChatShareThemeBackdrop,
+    "This object describes a backdrop, which can be used as the background of a theme of the screen for sharing a link to a user or a chat.",
+    [
+      %{
+        description: "Unique identifier of the backdrop",
+        name: :id,
+        optional: false,
+        type: :integer
+      },
+      %{description: "Name of the backdrop", name: :name, optional: false, type: :string},
+      %{
+        description: "Colors of the backdrop",
+        name: :colors,
+        optional: false,
+        type: Telegex.Type.UniqueGiftBackdropColors
+      }
+    ]
+  )
 
   deftype(LocationAddress, "Describes the physical address of a location.", [
     %{
@@ -6357,7 +7421,7 @@ At most one of the optional fields can be present in any given update.", [
         type: :boolean
       },
       %{
-        description: "Optional. Pass True if reaction area corner is flipped",
+        description: "Optional. Pass True if the reaction area corner is flipped",
         name: :is_flipped,
         optional: true,
         type: :boolean
@@ -6395,7 +7459,7 @@ At most one of the optional fields can be present in any given update.", [
         type: :string
       },
       %{
-        description: "Temperature, in degree Celsius",
+        description: "Temperature, in degrees Celsius",
         name: :temperature,
         optional: false,
         type: :float
@@ -6434,7 +7498,7 @@ At most one of the optional fields can be present in any given update.", [
       description: "Position of the area",
       name: :position,
       optional: false,
-      type: Telegex.Type.StoryAreaPosition
+      type: Telegex.Type.AreaPosition
     },
     %{
       description: "Type of the area",
@@ -6468,7 +7532,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Reaction emoji. Currently, it can be one of \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\"",
+        "Reaction emoji. Currently, it can be one of \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\", \"\".",
       name: :emoji,
       optional: false,
       type: :string
@@ -6733,7 +7797,7 @@ At most one of the optional fields can be present in any given update.", [
     }
   ])
 
-  deftype(Gifts, "This object represent a list of gifts.", [
+  deftype(Gifts, "This object represents a list of gifts.", [
     %{
       description: "The list of gifts",
       name: :gifts,
@@ -6779,7 +7843,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "The number of unique gifts that receive this model for every 1000 gifts upgraded",
+          "The number of unique gifts that receive this symbol for every 1000 gifts upgraded",
         name: :rarity_per_mille,
         optional: false,
         type: :integer
@@ -6897,7 +7961,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Unique name of the gift. This name can be used in https://t.me/nft/... links and story areas",
+          "Unique name of the gift. This name can be used in https://t.me/nft/... links and story areas.",
         name: :name,
         optional: false,
         type: :string
@@ -6929,7 +7993,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. True, if the original regular gift was exclusively purchaseable by Telegram Premium subscribers",
+          "Optional. True, if the original regular gift was exclusively purchasable by Telegram Premium subscribers",
         name: :is_premium,
         optional: true,
         type: :boolean
@@ -7029,7 +8093,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Unique number reserved for this gift when upgraded. See the number field in UniqueGift",
+          "Optional. Unique number reserved for this gift when upgraded. See the number field in UniqueGift.",
         name: :unique_gift_number,
         optional: true,
         type: :integer
@@ -7049,21 +8113,40 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Origin of the gift. Currently, either “upgrade” for gifts upgraded from regular gifts, “transfer” for gifts transferred from other users or channels, “resale” for gifts bought from other users, “gifted_upgrade” for upgrades purchased after the gift was sent, or “offer” for gifts bought or sold through gift purchase offers",
+          "Origin of the gift. Currently, either “upgrade” for gifts upgraded from regular gifts, “transfer” for gifts transferred from other users or channels, “resale” for gifts bought from other users, “gifted_upgrade” for upgrades purchased after the gift was sent, or “offer” for gifts bought or sold through gift purchase offers.",
         name: :origin,
         optional: false,
         type: :string
       },
       %{
+        description: "Optional. Text of the message that was added to the gift",
+        name: :text,
+        optional: true,
+        type: :string
+      },
+      %{
+        description: "Optional. Special entities that appear in the text",
+        name: :entities,
+        optional: true,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
         description:
-          "Optional. For gifts bought from other users, the currency in which the payment for the gift was done. Currently, one of “XTR” for Telegram Stars or “TON” for toncoins.",
+          "Optional. True, if the sender and gift text are shown only to the gift receiver; otherwise, everyone will be able to see them",
+        name: :is_private,
+        optional: true,
+        type: :boolean
+      },
+      %{
+        description:
+          "Optional. For gifts bought from other users, the currency in which the payment for the gift was done. Currently, one of “XTR” for Telegram Stars or “TON” for TON grams.",
         name: :last_resale_currency,
         optional: true,
         type: :string
       },
       %{
         description:
-          "Optional. For gifts bought from other users, the price paid for the gift in either Telegram Stars or nanotoncoins",
+          "Optional. For gifts bought from other users, the price paid for the gift in either Telegram Stars or nanograms",
         name: :last_resale_amount,
         optional: true,
         type: :integer
@@ -7084,7 +8167,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Point in time (Unix timestamp) when the gift can be transferred. If it is in the past, then the gift can be transferred now",
+          "Optional. Point in time (Unix timestamp) when the gift can be transferred. If it is in the past, then the gift can be transferred now.",
         name: :next_transfer_date,
         optional: true,
         type: :integer
@@ -7186,7 +8269,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Unique number reserved for this gift when upgraded. See the number field in UniqueGift",
+        "Optional. Unique number reserved for this gift when upgraded. See the number field in UniqueGift.",
       name: :unique_gift_number,
       optional: true,
       type: :integer
@@ -7248,7 +8331,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Point in time (Unix timestamp) when the gift can be transferred. If it is in the past, then the gift can be transferred now",
+        "Optional. Point in time (Unix timestamp) when the gift can be transferred. If it is in the past, then the gift can be transferred now.",
       name: :next_transfer_date,
       optional: true,
       type: :integer
@@ -7270,7 +8353,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Offset for the next request. If empty, then there are no more results",
+        "Optional. Offset for the next request. If empty, then there are no more results.",
       name: :next_offset,
       optional: true,
       type: :string
@@ -7357,10 +8440,17 @@ At most one of the optional fields can be present in any given update.", [
       type: :string
     },
     %{
-      description: "Description of the command; 1-256 characters.",
+      description: "Description of the command; 1-256 characters",
       name: :description,
       optional: false,
       type: :string
+    },
+    %{
+      description:
+        "Optional. True, if the command sends an ephemeral message, which can be seen only by the sender of the message and the bot",
+      name: :is_ephemeral,
+      optional: true,
+      type: :boolean
     }
   ])
 
@@ -7556,7 +8646,7 @@ At most one of the optional fields can be present in any given update.", [
         type: :string
       },
       %{
-        description: "User for which the gift code was created",
+        description: "User for whom the gift code was created",
         name: :user,
         optional: false,
         type: Telegex.Type.User
@@ -7818,7 +8908,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Identifier of a private chat with the user who created the business connection. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Identifier of a private chat with the user who created the business connection. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :user_chat_id,
       optional: false,
       type: :integer
@@ -7905,7 +8995,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Expiration date of the prepared message, in Unix time. Expired prepared messages can no longer be used",
+          "Expiration date of the prepared message, in Unix time. Expired prepared messages can no longer be used.",
         name: :expiration_date,
         optional: false,
         type: :integer
@@ -7929,7 +9019,7 @@ At most one of the optional fields can be present in any given update.", [
   deftype(ResponseParameters, "Describes why a request was unsuccessful.", [
     %{
       description:
-        "Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.",
+        "Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.",
       name: :migrate_to_chat_id,
       optional: true,
       type: :integer
@@ -7948,7 +9038,7 @@ At most one of the optional fields can be present in any given update.", [
     "Represents an animation file (GIF or H.264/MPEG-4 AVC video without sound) to be sent.",
     [
       %{
-        description: "Type of the result, must be animation",
+        description: "Type of the media, must be animation",
         name: :type,
         optional: false,
         type: :string
@@ -7962,7 +9052,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+          "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
         name: :thumbnail,
         optional: true,
         type: :string
@@ -7989,7 +9079,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -8014,7 +9104,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(InputMediaAudio, "Represents an audio file to be treated as music to be sent.", [
     %{
-      description: "Type of the result, must be audio",
+      description: "Type of the media, must be audio",
       name: :type,
       optional: false,
       type: :string
@@ -8028,7 +9118,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
       name: :thumbnail,
       optional: true,
       type: :string
@@ -8071,7 +9161,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(InputMediaDocument, "Represents a general file to be sent.", [
     %{
-      description: "Type of the result, must be document",
+      description: "Type of the media, must be document",
       name: :type,
       optional: false,
       type: :string
@@ -8085,7 +9175,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
       name: :thumbnail,
       optional: true,
       type: :string
@@ -8120,9 +9210,19 @@ At most one of the optional fields can be present in any given update.", [
     }
   ])
 
+  deftype(InputMediaLink, "Represents an HTTP link to be sent.", [
+    %{
+      description: "Type of the media, must be link",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "HTTP URL of the link", name: :url, optional: false, type: :string}
+  ])
+
   deftype(InputMediaLivePhoto, "Represents a live photo to be sent.", [
     %{
-      description: "Type of the result, must be live_photo",
+      description: "Type of the media, must be live_photo",
       name: :type,
       optional: false,
       type: :string
@@ -8163,7 +9263,7 @@ At most one of the optional fields can be present in any given update.", [
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
     },
     %{
-      description: "Optional. Pass True, if the caption must be shown above the message media",
+      description: "Optional. Pass True if the caption must be shown above the message media",
       name: :show_caption_above_media,
       optional: true,
       type: :boolean
@@ -8179,7 +9279,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(InputMediaLocation, "Represents a location to be sent.", [
     %{
-      description: "Type of the result, must be location",
+      description: "Type of the media, must be location",
       name: :type,
       optional: false,
       type: :string
@@ -8197,7 +9297,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(InputMediaPhoto, "Represents a photo to be sent.", [
     %{
-      description: "Type of the result, must be photo",
+      description: "Type of the media, must be photo",
       name: :type,
       optional: false,
       type: :string
@@ -8231,7 +9331,7 @@ At most one of the optional fields can be present in any given update.", [
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
     },
     %{
-      description: "Optional. Pass True, if the caption must be shown above the message media",
+      description: "Optional. Pass True if the caption must be shown above the message media",
       name: :show_caption_above_media,
       optional: true,
       type: :boolean
@@ -8247,7 +9347,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(InputMediaSticker, "Represents a sticker file to be sent.", [
     %{
-      description: "Type of the result, must be sticker",
+      description: "Type of the media, must be sticker",
       name: :type,
       optional: false,
       type: :string
@@ -8269,7 +9369,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(InputMediaVenue, "Represents a venue to be sent.", [
     %{
-      description: "Type of the result, must be venue",
+      description: "Type of the media, must be venue",
       name: :type,
       optional: false,
       type: :string
@@ -8307,7 +9407,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(InputMediaVideo, "Represents a video to be sent.", [
     %{
-      description: "Type of the result, must be video",
+      description: "Type of the media, must be video",
       name: :type,
       optional: false,
       type: :string
@@ -8321,7 +9421,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
       name: :thumbnail,
       optional: true,
       type: :string
@@ -8361,7 +9461,7 @@ At most one of the optional fields can be present in any given update.", [
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
     },
     %{
-      description: "Optional. Pass True, if the caption must be shown above the message media",
+      description: "Optional. Pass True if the caption must be shown above the message media",
       name: :show_caption_above_media,
       optional: true,
       type: :boolean
@@ -8386,6 +9486,49 @@ At most one of the optional fields can be present in any given update.", [
       name: :has_spoiler,
       optional: true,
       type: :boolean
+    }
+  ])
+
+  deftype(InputMediaVoiceNote, "Represents a voice message file to be sent.", [
+    %{
+      description: "Type of the media, must be voice_note",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name. More information on Sending Files »",
+      name: :media,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "Optional. Caption of the voice message to be sent, 0-1024 characters after entities parsing",
+      name: :caption,
+      optional: true,
+      type: :string
+    },
+    %{
+      description:
+        "Optional. Mode for parsing entities in the voice message caption. See formatting options for more details.",
+      name: :parse_mode,
+      optional: true,
+      type: :string
+    },
+    %{
+      description:
+        "Optional. List of special entities that appear in the caption, which can be specified instead of parse_mode",
+      name: :caption_entities,
+      optional: true,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+    },
+    %{
+      description: "Optional. Duration of the voice message in seconds",
+      name: :duration,
+      optional: true,
+      type: :integer
     }
   ])
 
@@ -8450,7 +9593,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+        "Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
       name: :thumbnail,
       optional: true,
       type: :string
@@ -8697,7 +9840,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place mask just to the left of the default mask position.",
+          "Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place the mask just to the left of the default mask position.",
         name: :x_shift,
         optional: false,
         type: :float
@@ -8748,7 +9891,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Optional. List of 0-20 search keywords for the sticker with total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.",
+        "Optional. List of 0-20 search keywords for the sticker with a total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.",
       name: :keywords,
       optional: true,
       type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :string}
@@ -8780,13 +9923,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should be always known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat",
+          "Optional. Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should always be known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat.",
         name: :chat_type,
         optional: true,
         type: :string
       },
       %{
-        description: "Optional. Sender location, only for bots that request user location",
+        description:
+          "Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings",
         name: :location,
         optional: true,
         type: Telegex.Type.Location
@@ -8871,7 +10015,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     InlineQueryResultPhoto,
-    "Represents a link to a photo. By default, this photo will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the photo.",
+    "Represents a link to a photo. By default, this photo will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the photo.",
     [
       %{
         description: "Type of the result, must be photo",
@@ -8887,7 +10031,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "A valid URL of the photo. Photo must be in JPEG format. Photo size must not exceed 5MB",
+          "A valid URL of the photo. Photo must be in JPEG format. Photo size must not exceed 5MB.",
         name: :photo_url,
         optional: false,
         type: :string
@@ -8944,7 +10088,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -8966,7 +10110,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     InlineQueryResultGif,
-    "Represents a link to an animated GIF file. By default, this animated GIF file will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.",
+    "Represents a link to an animated GIF file. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.",
     [
       %{
         description: "Type of the result, must be gif",
@@ -9013,7 +10157,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. MIME type of the thumbnail, must be one of “image/jpeg”, “image/gif”, or “video/mp4”. Defaults to “image/jpeg”",
+          "Optional. MIME type of the thumbnail, must be one of “image/jpeg”, “image/gif”, or “video/mp4”. Defaults to “image/jpeg”.",
         name: :thumbnail_mime_type,
         optional: true,
         type: :string
@@ -9046,7 +10190,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -9068,7 +10212,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     InlineQueryResultMpeg4Gif,
-    "Represents a link to a video animation (H.264/MPEG-4 AVC video without sound). By default, this animated MPEG-4 file will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.",
+    "Represents a link to a video animation (H.264/MPEG-4 AVC video without sound). By default, this animated MPEG-4 file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.",
     [
       %{
         description: "Type of the result, must be mpeg4_gif",
@@ -9110,7 +10254,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. MIME type of the thumbnail, must be one of “image/jpeg”, “image/gif”, or “video/mp4”. Defaults to “image/jpeg”",
+          "Optional. MIME type of the thumbnail, must be one of “image/jpeg”, “image/gif”, or “video/mp4”. Defaults to “image/jpeg”.",
         name: :thumbnail_mime_type,
         optional: true,
         type: :string
@@ -9143,7 +10287,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -9220,7 +10364,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -9252,7 +10396,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Content of the message to be sent instead of the video. This field is required if InlineQueryResultVideo is used to send an HTML-page as a result (e.g., a YouTube video).",
+          "Optional. Content of the message to be sent instead of the video. This field is required if InlineQueryResultVideo is used to send an HTML page as a result (e.g., a YouTube video).",
         name: :input_message_content,
         optional: true,
         type: Telegex.Type.InputMessageContent
@@ -9327,7 +10471,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     InlineQueryResultVoice,
-    "Represents a link to a voice recording in an .OGG container encoded with OPUS. By default, this voice recording will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the the voice message.",
+    "Represents a link to a voice recording in an .OGG container encoded with OPUS. By default, this voice recording will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the voice message.",
     [
       %{
         description: "Type of the result, must be voice",
@@ -9517,7 +10661,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Period in seconds during which the location can be updated, should be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely.",
+          "Optional. Period in seconds during which the location can be updated, must be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely",
         name: :live_period,
         optional: true,
         type: :integer
@@ -9809,7 +10953,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -9831,7 +10975,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     InlineQueryResultCachedGif,
-    "Represents a link to an animated GIF file stored on the Telegram servers. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with specified content instead of the animation.",
+    "Represents a link to an animated GIF file stored on the Telegram servers. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.",
     [
       %{
         description: "Type of the result, must be gif",
@@ -9879,7 +11023,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -9949,7 +11093,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -10122,7 +11266,7 @@ At most one of the optional fields can be present in any given update.", [
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Optional. Pass True, if the caption must be shown above the message media",
+        description: "Optional. Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         optional: true,
         type: :boolean
@@ -10291,6 +11435,20 @@ At most one of the optional fields can be present in any given update.", [
   )
 
   deftype(
+    InputRichMessageContent,
+    "Represents the content of a rich message to be sent as the result of an inline query.",
+    [
+      %{
+        description:
+          "The message to be sent. Only previously uploaded files may be used in the message.",
+        name: :rich_message,
+        optional: false,
+        type: Telegex.Type.InputRichMessage
+      }
+    ]
+  )
+
+  deftype(
     InputLocationMessageContent,
     "Represents the content of a location message to be sent as the result of an inline query.",
     [
@@ -10315,7 +11473,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Period in seconds during which the location can be updated, should be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely.",
+          "Optional. Period in seconds during which the location can be updated, must be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely",
         name: :live_period,
         optional: true,
         type: :integer
@@ -10428,7 +11586,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use it for your internal processes.",
+          "Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.",
         name: :payload,
         optional: false,
         type: :string
@@ -10456,14 +11614,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.",
+          "Optional. The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.",
         name: :max_tip_amount,
         optional: true,
         type: :integer
       },
       %{
         description:
-          "Optional. A JSON-serialized array of suggested amounts of tip in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed max_tip_amount.",
+          "Optional. A JSON-serialized Array of suggested amounts of tips in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed max_tip_amount.",
         name: :suggested_tip_amounts,
         optional: true,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
@@ -10548,6 +11706,133 @@ At most one of the optional fields can be present in any given update.", [
   )
 
   deftype(
+    InputWidgetMessageContent,
+    "Represents the content of a message with an HTML widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.",
+    [
+      %{
+        description:
+          "HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.",
+        name: :html,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble.",
+        name: :width,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description:
+          "Optional. Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600.",
+        name: :height,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description:
+          "Optional. Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data.",
+        name: :public_data,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Data of the widget, which is specific to the message, 0-1024 bytes",
+        name: :chat_data,
+        optional: true,
+        type: :string
+      },
+      %{
+        description: "Optional. Widget caption, 0-1024 characters after entities parsing",
+        name: :caption,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Mode for parsing entities in the widget caption. See formatting options for more details.",
+        name: :parse_mode,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. List of special entities that appear in the caption, which can be specified instead of parse_mode",
+        name: :caption_entities,
+        optional: true,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
+        description: "Optional. Pass True if the caption must be shown above the widget",
+        name: :show_caption_above_media,
+        optional: true,
+        type: :boolean
+      },
+      %{
+        description: "Optional. Pass True to allow the widget to send queries to the bot",
+        name: :allow_queries,
+        optional: true,
+        type: :boolean
+      },
+      %{
+        description:
+          "Optional. Pass True to create a shared widget. Each message sent from the result creates a separate shared widget, whose identifier is received by the bot only in the field widget_id of queries from the widget. To send an existing shared widget in response to an inline query, use InputSharedWidgetMessageContent instead.",
+        name: :is_shared,
+        optional: true,
+        type: :boolean
+      }
+    ]
+  )
+
+  deftype(
+    InputSharedWidgetMessageContent,
+    "Represents the content of a message with a shared widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.",
+    [
+      %{
+        description: "Unique identifier of the shared widget created by the bot",
+        name: :widget_id,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Data of the widget, which is specific to the message, 0-1024 bytes",
+        name: :chat_data,
+        optional: true,
+        type: :string
+      },
+      %{
+        description: "Optional. Widget caption, 0-1024 characters after entities parsing",
+        name: :caption,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Mode for parsing entities in the widget caption. See formatting options for more details.",
+        name: :parse_mode,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. List of special entities that appear in the caption, which can be specified instead of parse_mode",
+        name: :caption_entities,
+        optional: true,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
+        description: "Optional. Pass True if the caption must be shown above the widget",
+        name: :show_caption_above_media,
+        optional: true,
+        type: :boolean
+      }
+    ]
+  )
+
+  deftype(
     ChosenInlineResult,
     "Represents a result of an inline query that was chosen by the user and sent to their chat partner.",
     [
@@ -10564,14 +11849,15 @@ At most one of the optional fields can be present in any given update.", [
         type: Telegex.Type.User
       },
       %{
-        description: "Optional. Sender location, only for bots that require user location",
+        description:
+          "Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings",
         name: :location,
         optional: true,
         type: Telegex.Type.Location
       },
       %{
         description:
-          "Optional. Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. Will be also received in callback queries and can be used to edit the message.",
+          "Optional. Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. Will also be received in callback queries and can be used to edit the message.",
         name: :inline_message_id,
         optional: true,
         type: :string
@@ -10589,7 +11875,7 @@ At most one of the optional fields can be present in any given update.", [
     %{description: "Portion label", name: :label, optional: false, type: :string},
     %{
       description:
-        "Price of the product in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
+        "Price of the product in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
       name: :amount,
       optional: false,
       type: :integer
@@ -10613,7 +11899,7 @@ At most one of the optional fields can be present in any given update.", [
     },
     %{
       description:
-        "Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
+        "Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
       name: :total_amount,
       optional: false,
       type: :integer
@@ -10685,7 +11971,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
+          "Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
         name: :total_amount,
         optional: false,
         type: :integer
@@ -10745,14 +12031,14 @@ At most one of the optional fields can be present in any given update.", [
   deftype(RefundedPayment, "This object contains basic information about a refunded payment.", [
     %{
       description:
-        "Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars. Currently, always “XTR”",
+        "Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars. Currently, always “XTR”.",
       name: :currency,
       optional: false,
       type: :string
     },
     %{
       description:
-        "Total refunded price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
+        "Total refunded price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
       name: :total_amount,
       optional: false,
       type: :integer
@@ -10792,7 +12078,7 @@ At most one of the optional fields can be present in any given update.", [
       type: :string
     },
     %{
-      description: "User specified shipping address",
+      description: "User-specified shipping address",
       name: :shipping_address,
       optional: false,
       type: Telegex.Type.ShippingAddress
@@ -10819,7 +12105,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
+          "Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).",
         name: :total_amount,
         optional: false,
         type: :integer
@@ -11156,14 +12442,14 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Source of an incoming transaction (e.g., a user purchasing goods or services, Fragment refunding a failed withdrawal). Only for incoming transactions",
+          "Optional. Source of an incoming transaction (e.g., a user purchasing goods or services, Fragment refunding a failed withdrawal). Only for incoming transactions.",
         name: :source,
         optional: true,
         type: Telegex.Type.TransactionPartner
       },
       %{
         description:
-          "Optional. Receiver of an outgoing transaction (e.g., a user for a purchase refund, Fragment for a withdrawal). Only for outgoing transactions",
+          "Optional. Receiver of an outgoing transaction (e.g., a user for a purchase refund, Fragment for a withdrawal). Only for outgoing transactions.",
         name: :receiver,
         optional: true,
         type: Telegex.Type.TransactionPartner
@@ -11183,7 +12469,7 @@ At most one of the optional fields can be present in any given update.", [
   deftype(PassportData, "Describes Telegram Passport data shared with the bot by the user.", [
     %{
       description:
-        "Array with information about documents and other Telegram Passport elements that was shared with the bot",
+        "Array with information shared with the bot about documents and other Telegram Passport elements",
       name: :data,
       optional: false,
       type: %{
@@ -11385,7 +12671,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     PassportElementErrorReverseSide,
-    "Represents an issue with the reverse side of a document. The error is considered resolved when the file with reverse side of the document changes.",
+    "Represents an issue with the reverse side of a document. The error is considered resolved when the file with the reverse side of the document changes.",
     [
       %{
         description: "Error source, must be reverse_side",
@@ -11515,7 +12801,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     PassportElementErrorTranslationFiles,
-    "Represents an issue with the translated version of a document. The error is considered resolved when a file with the document translation change.",
+    "Represents an issue with the translated version of a document. The error is considered resolved when a file with the document translation changes.",
     [
       %{
         description: "Error source, must be translation_files",
@@ -11568,7 +12854,7 @@ At most one of the optional fields can be present in any given update.", [
 
   deftype(
     Game,
-    "This object represents a game. Use BotFather to create and edit games, their short names will act as unique identifiers.",
+    "This object represents a game. Use BotFather to create and edit games; their short names will act as unique identifiers.",
     [
       %{description: "Title of the game", name: :title, optional: false, type: :string},
       %{
@@ -11578,7 +12864,7 @@ At most one of the optional fields can be present in any given update.", [
         type: :string
       },
       %{
-        description: "Photo that will be displayed in the game message in chats.",
+        description: "Photo that will be displayed in the game message in chats",
         name: :photo,
         optional: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.PhotoSize}
@@ -11599,7 +12885,7 @@ At most one of the optional fields can be present in any given update.", [
       },
       %{
         description:
-          "Optional. Animation that will be displayed in the game message in chats. Upload via BotFather",
+          "Optional. Animation that will be displayed in the game message in chats. Upload via BotFather.",
         name: :animation,
         optional: true,
         type: Telegex.Type.Animation
@@ -11623,4 +12909,1766 @@ At most one of the optional fields can be present in any given update.", [
     %{description: "User", name: :user, optional: false, type: Telegex.Type.User},
     %{description: "Score", name: :score, optional: false, type: :integer}
   ])
+
+  deftype(RichMessage, "Rich formatted message.", [
+    %{
+      description: "Content of the message",
+      name: :blocks,
+      optional: false,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichBlock}
+    },
+    %{
+      description: "Optional. True, if the rich message must be shown right-to-left",
+      name: :is_rtl,
+      optional: true,
+      type: :boolean
+    }
+  ])
+
+  deftype(
+    InputRichMessage,
+    "Describes a rich message to be sent. Exactly one of the fields html, markdown, or blocks must be used.",
+    [
+      %{
+        description:
+          "Optional. Content of the rich message to send described as a list of blocks",
+        name: :blocks,
+        optional: true,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputRichBlock}
+      },
+      %{
+        description:
+          "Optional. Content of the rich message to send described using HTML formatting. See rich message formatting options for more details. Use the media field to specify the media used in the message.",
+        name: :html,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Content of the rich message to send described using Markdown formatting. See rich message formatting options for more details. Use the media field to specify the media used in the message.",
+        name: :markdown,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. List of media that are specified in the markdown or html fields using tg://photo?id=, tg://video?id=, tg://document?id=, and tg://audio?id= links",
+        name: :media,
+        optional: true,
+        type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.InputRichMessageMedia
+        }
+      },
+      %{
+        description: "Optional. Pass True if the rich message must be shown right-to-left",
+        name: :is_rtl,
+        optional: true,
+        type: :boolean
+      },
+      %{
+        description:
+          "Optional. Pass True to skip automatic detection of entities (e.g., URLs, email addresses, username mentions, hashtags, cashtags, bot commands, or phone numbers) in the text",
+        name: :skip_entity_detection,
+        optional: true,
+        type: :boolean
+      }
+    ]
+  )
+
+  deftype(
+    InputRichMessageMedia,
+    "Describes a media element embedded in an outgoing rich message.",
+    [
+      %{
+        description:
+          "Unique identifier of the media used in a tg://photo?id=, tg://video?id=, tg://document?id=, or tg://audio?id= link. 1-64 characters, only A-Z, a-z, 0-9, _ and - are allowed.",
+        name: :id,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "The media to be sent. Everything except the media itself and its properties is ignored.",
+        name: :media,
+        optional: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.UnionType,
+          types: [
+            Telegex.Type.InputMediaAnimation,
+            Telegex.Type.InputMediaAudio,
+            Telegex.Type.InputMediaDocument,
+            Telegex.Type.InputMediaPhoto,
+            Telegex.Type.InputMediaVideo,
+            Telegex.Type.InputMediaVoiceNote
+          ]
+        }
+      }
+    ]
+  )
+
+  deftype(
+    RichMessageButton,
+    "This object represents a button in a RichMessage. Exactly one of the fields other than text and style must be used to specify the type of the button.",
+    [
+      %{
+        description:
+          "Text of the button. May contain only plain text, RichTextCustomEmoji and RichTextDateTime entities.",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description:
+          "Optional. Style of the button. Must be one of “danger”, “success”, “primary”, or “link” (the button is shown as a regular link without borders). Apps may use theme-specific colors for the button background and text based on the style. The style “link” is allowed only for callback buttons.",
+        name: :style,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. HTTP or tg:// URL to be opened when the button is pressed. Links tg://user?id=<user_id> can be used to mention a user by their identifier without using a username, if this is allowed by their privacy settings.",
+        name: :url,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Data to be sent in a callback query to the bot when the button is pressed, 1-64 bytes",
+        name: :callback_data,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method answerWebAppQuery. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account.",
+        name: :web_app,
+        optional: true,
+        type: Telegex.Type.WebAppInfo
+      },
+      %{
+        description:
+          "Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget. Not supported for ephemeral messages.",
+        name: :login_url,
+        optional: true,
+        type: Telegex.Type.LoginUrl
+      },
+      %{
+        description:
+          "Optional. If set, pressing the button will prompt the user to select one of their chats, open that chat and insert the bot's username and the specified inline query in the input field. May be empty, in which case just the bot's username will be inserted. Not supported for messages sent in channel direct messages chats and on behalf of a business account.",
+        name: :switch_inline_query,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. If set, pressing the button will insert the bot's username and the specified inline query in the current chat's input field. May be empty, in which case only the bot's username will be inserted. Not supported in channels and for messages sent in channel direct messages chats and on behalf of a business account.",
+        name: :switch_inline_query_current_chat,
+        optional: true,
+        type: :string
+      },
+      %{
+        description:
+          "Optional. If set, pressing the button will prompt the user to select one of their chats of the specified type, open that chat and insert the bot's username and the specified inline query in the input field. Not supported for messages sent in channel direct messages chats and on behalf of a business account.",
+        name: :switch_inline_query_chosen_chat,
+        optional: true,
+        type: Telegex.Type.SwitchInlineQueryChosenChat
+      },
+      %{
+        description: "Optional. A button that copies the specified text to the clipboard",
+        name: :copy_text,
+        optional: true,
+        type: Telegex.Type.CopyTextButton
+      },
+      %{
+        description: "Optional. If set, then the button is disabled and does nothing",
+        name: :disabled,
+        optional: true,
+        type: Telegex.Type.DisabledButton
+      }
+    ]
+  )
+
+  deftype(RichTextBold, "A bold text.", [
+    %{
+      description: "Type of the rich text, always “bold”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextItalic, "An italicized text.", [
+    %{
+      description: "Type of the rich text, always “italic”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextUnderline, "An underlined text.", [
+    %{
+      description: "Type of the rich text, always “underline”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextStrikethrough, "A strikethrough text.", [
+    %{
+      description: "Type of the rich text, always “strikethrough”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextSpoiler, "A text covered by a spoiler.", [
+    %{
+      description: "Type of the rich text, always “spoiler”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextDateTime, "Formatted date and time.", [
+    %{
+      description: "Type of the rich text, always “date_time”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{
+      description: "The Unix time associated with the entity",
+      name: :unix_time,
+      optional: false,
+      type: :integer
+    },
+    %{
+      description:
+        "The string that defines the formatting of the date and time. See date-time entity formatting for more details.",
+      name: :date_time_format,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(RichTextTextMention, "A mention of a Telegram user by their identifier.", [
+    %{
+      description: "Type of the rich text, always “text_mention”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "The mentioned user", name: :user, optional: false, type: Telegex.Type.User}
+  ])
+
+  deftype(RichTextSubscript, "A subscript text.", [
+    %{
+      description: "Type of the rich text, always “subscript”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextSuperscript, "A superscript text.", [
+    %{
+      description: "Type of the rich text, always “superscript”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextMarked, "A marked text.", [
+    %{
+      description: "Type of the rich text, always “marked”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextCode, "A monowidth text.", [
+    %{
+      description: "Type of the rich text, always “code”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichTextCustomEmoji, "A custom emoji.", [
+    %{
+      description: "Type of the rich text, always “custom_emoji”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "Unique identifier of the custom emoji. Use getCustomEmojiStickers to get full information about the sticker.",
+      name: :custom_emoji_id,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Alternative emoji for the custom emoji",
+      name: :alternative_text,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(RichTextMathematicalExpression, "A mathematical expression.", [
+    %{
+      description: "Type of the rich text, always “mathematical_expression”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "The expression in LaTeX format",
+      name: :expression,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(RichTextUrl, "A text with a link.", [
+    %{
+      description: "Type of the rich text, always “url”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "URL of the link", name: :url, optional: false, type: :string}
+  ])
+
+  deftype(RichTextEmailAddress, "A text with an email address.", [
+    %{
+      description: "Type of the rich text, always “email_address”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "The email address", name: :email_address, optional: false, type: :string}
+  ])
+
+  deftype(RichTextPhoneNumber, "A text with a phone number.", [
+    %{
+      description: "Type of the rich text, always “phone_number”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "The phone number", name: :phone_number, optional: false, type: :string}
+  ])
+
+  deftype(RichTextBankCardNumber, "A text with a bank card number.", [
+    %{
+      description: "Type of the rich text, always “bank_card_number”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{
+      description: "The bank card number",
+      name: :bank_card_number,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(RichTextTonAddress, "An address in the TON blockchain.", [
+    %{
+      description: "Type of the rich text, always “ton_address”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Text of the address",
+      name: :text,
+      optional: false,
+      type: Telegex.Type.RichText
+    },
+    %{description: "The address", name: :address, optional: false, type: :string}
+  ])
+
+  deftype(RichTextMention, "A mention by a username.", [
+    %{
+      description: "Type of the rich text, always “mention”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "The username", name: :username, optional: false, type: :string}
+  ])
+
+  deftype(RichTextHashtag, "A hashtag.", [
+    %{
+      description: "Type of the rich text, always “hashtag”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "The hashtag", name: :hashtag, optional: false, type: :string}
+  ])
+
+  deftype(RichTextCashtag, "A cashtag.", [
+    %{
+      description: "Type of the rich text, always “cashtag”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "The cashtag", name: :cashtag, optional: false, type: :string}
+  ])
+
+  deftype(RichTextBotCommand, "A bot command.", [
+    %{
+      description: "Type of the rich text, always “bot_command”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{description: "The bot command", name: :bot_command, optional: false, type: :string}
+  ])
+
+  deftype(RichTextButton, "A button.", [
+    %{
+      description: "Type of the rich text, always “button”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "The button",
+      name: :button,
+      optional: false,
+      type: Telegex.Type.RichMessageButton
+    }
+  ])
+
+  deftype(RichTextAnchor, "An anchor.", [
+    %{
+      description: "Type of the rich text, always “anchor”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The name of the anchor", name: :name, optional: false, type: :string}
+  ])
+
+  deftype(RichTextAnchorLink, "A link to an anchor.", [
+    %{
+      description: "Type of the rich text, always “anchor_link”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The link text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{
+      description:
+        "The name of the anchor. If the name is empty, then the link brings the user back to the top of the message.",
+      name: :anchor_name,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(RichTextReference, "A reference.", [
+    %{
+      description: "Type of the rich text, always “reference”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Text of the reference",
+      name: :text,
+      optional: false,
+      type: Telegex.Type.RichText
+    },
+    %{description: "The name of the reference", name: :name, optional: false, type: :string}
+  ])
+
+  deftype(RichTextReferenceLink, "A link to a reference.", [
+    %{
+      description: "Type of the rich text, always “reference_link”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The link text", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{
+      description: "The name of the reference",
+      name: :reference_name,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(RichBlockCaption, "Caption of a rich formatted block.", [
+    %{description: "Block caption", name: :text, optional: false, type: Telegex.Type.RichText},
+    %{
+      description: "Optional. Block credit which corresponds to the HTML tag <cite>",
+      name: :credit,
+      optional: true,
+      type: Telegex.Type.RichText
+    }
+  ])
+
+  deftype(RichBlockTableCell, "Cell in a table.", [
+    %{
+      description: "Optional. Text in the cell. If omitted, then the cell is invisible.",
+      name: :text,
+      optional: true,
+      type: Telegex.Type.RichText
+    },
+    %{
+      description: "Optional. True, if the cell is a header cell",
+      name: :is_header,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. The number of columns the cell spans if it is bigger than 1",
+      name: :colspan,
+      optional: true,
+      type: :integer
+    },
+    %{
+      description: "Optional. The number of rows the cell spans if it is bigger than 1",
+      name: :rowspan,
+      optional: true,
+      type: :integer
+    },
+    %{
+      description:
+        "Horizontal cell content alignment. Currently, must be one of “left”, “center”, or “right”.",
+      name: :align,
+      optional: false,
+      type: :string
+    },
+    %{
+      description:
+        "Vertical cell content alignment. Currently, must be one of “top”, “middle”, or “bottom”.",
+      name: :valign,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(RichBlockListItem, "An item of a list.", [
+    %{description: "Label of the item", name: :label, optional: false, type: :string},
+    %{
+      description: "The content of the item",
+      name: :blocks,
+      optional: false,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichBlock}
+    },
+    %{
+      description: "Optional. True, if the item has a checkbox",
+      name: :has_checkbox,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. True, if the item has a checked checkbox",
+      name: :is_checked,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. For ordered lists, the numeric value of the item label",
+      name: :value,
+      optional: true,
+      type: :integer
+    },
+    %{
+      description:
+        "Optional. For ordered lists, the type of the item label; must be one of “a” for lowercase letters, “A” for uppercase letters, “i” for lowercase Roman numerals, “I” for uppercase Roman numerals, or “1” for decimal numbers",
+      name: :type,
+      optional: true,
+      type: :string
+    }
+  ])
+
+  deftype(RichBlockParagraph, "A text paragraph, corresponding to the HTML tag <p>.", [
+    %{
+      description: "Type of the block, always “paragraph”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "Text of the block", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(
+    RichBlockSectionHeading,
+    "A section heading, corresponding to the HTML tags <h1>, <h2>, <h3>, <h4>, <h5>, or <h6>.",
+    [
+      %{
+        description: "Type of the block, always “heading”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Text of the block",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Relative size of the text font; 1-6, 1 is the largest, 6 is the smallest",
+        name: :size,
+        optional: false,
+        type: :integer
+      }
+    ]
+  )
+
+  deftype(
+    RichBlockPreformatted,
+    "A preformatted text block, corresponding to the nested HTML tags <pre> and <code>.",
+    [
+      %{
+        description: "Type of the block, always “pre”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Text of the block",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Optional. The programming language of the text",
+        name: :language,
+        optional: true,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(RichBlockFooter, "A footer, corresponding to the HTML tag <footer>.", [
+    %{
+      description: "Type of the block, always “footer”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "Text of the block", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(RichBlockDivider, "A divider, corresponding to the HTML tag <hr/>.", [
+    %{
+      description: "Type of the block, always “divider”",
+      name: :type,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(
+    RichBlockMathematicalExpression,
+    "A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag <tg-math-block>.",
+    [
+      %{
+        description: "Type of the block, always “mathematical_expression”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The mathematical expression in LaTeX format",
+        name: :expression,
+        optional: false,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    RichBlockAnchor,
+    "A block with an anchor, corresponding to the HTML tag <a> with the attribute name.",
+    [
+      %{
+        description: "Type of the block, always “anchor”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{description: "The name of the anchor", name: :name, optional: false, type: :string}
+    ]
+  )
+
+  deftype(
+    RichBlockList,
+    "A list of blocks, corresponding to the HTML tag <ul> or <ol> with multiple nested tags <li>.",
+    [
+      %{
+        description: "Type of the block, always “list”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Items of the list",
+        name: :items,
+        optional: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.RichBlockListItem
+        }
+      }
+    ]
+  )
+
+  deftype(
+    RichBlockBlockQuotation,
+    "A block quotation, corresponding to the HTML tag <blockquote>.",
+    [
+      %{
+        description: "Type of the block, always “blockquote”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Content of the block",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichBlock}
+      },
+      %{
+        description: "Optional. Credit of the block",
+        name: :credit,
+        optional: true,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
+
+  deftype(
+    RichBlockExpandableBlockQuotation,
+    "A block quotation, corresponding to the HTML tag <blockquote> with the custom attribute \"expandable\".",
+    [
+      %{
+        description: "Type of the block, always “expandable_blockquote”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Content of the block",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichBlock}
+      },
+      %{
+        description: "Optional. Credit of the block",
+        name: :credit,
+        optional: true,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
+
+  deftype(
+    RichBlockPullQuotation,
+    "A quotation with centered text, loosely corresponding to the HTML tag <aside>.",
+    [
+      %{
+        description: "Type of the block, always “pullquote”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Text of the block",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Optional. Credit of the block",
+        name: :credit,
+        optional: true,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
+
+  deftype(RichBlockCollage, "A collage, corresponding to the custom HTML tag <tg-collage>.", [
+    %{
+      description: "Type of the block, always “collage”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Elements of the collage",
+      name: :blocks,
+      optional: false,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichBlock}
+    },
+    %{
+      description: "Optional. Caption of the block",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichBlockCaption
+    }
+  ])
+
+  deftype(
+    RichBlockSlideshow,
+    "A slideshow, corresponding to the custom HTML tag <tg-slideshow>.",
+    [
+      %{
+        description: "Type of the block, always “slideshow”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Elements of the slideshow",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichBlock}
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(RichBlockTable, "A table, corresponding to the HTML tag <table>.", [
+    %{
+      description: "Type of the block, always “table”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Cells of the table",
+      name: :cells,
+      optional: false,
+      type: %{
+        __struct__: Telegex.TypeDefiner.ArrayType,
+        elem_type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.RichBlockTableCell
+        }
+      }
+    },
+    %{
+      description: "Optional. True, if the table has borders",
+      name: :is_bordered,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. True, if the table is striped",
+      name: :is_striped,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. True, if table cells have smaller indents",
+      name: :is_compact,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. Caption of the table",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichText
+    }
+  ])
+
+  deftype(
+    RichBlockDetails,
+    "An expandable block for details disclosure, corresponding to the HTML tag <details>.",
+    [
+      %{
+        description: "Type of the block, always “details”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Always shown summary of the block",
+        name: :summary,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Content of the block",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.RichBlock}
+      },
+      %{
+        description: "Optional. True, if the content of the block is visible by default",
+        name: :is_open,
+        optional: true,
+        type: :boolean
+      }
+    ]
+  )
+
+  deftype(RichBlockMap, "A block with a map, corresponding to the custom HTML tag <tg-map>.", [
+    %{
+      description: "Type of the block, always “map”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Location of the center of the map",
+      name: :location,
+      optional: false,
+      type: Telegex.Type.Location
+    },
+    %{description: "Map zoom level", name: :zoom, optional: false, type: :integer},
+    %{description: "Expected width of the map", name: :width, optional: false, type: :integer},
+    %{description: "Expected height of the map", name: :height, optional: false, type: :integer},
+    %{
+      description: "Optional. Caption of the block",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichBlockCaption
+    }
+  ])
+
+  deftype(
+    RichBlockButtons,
+    "A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag <tg-button-row>.",
+    [
+      %{
+        description: "Type of the block, always “buttons”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The buttons",
+        name: :buttons,
+        optional: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.RichMessageButton
+        }
+      },
+      %{
+        description:
+          "Optional. Horizontal alignment of the buttons. Currently, must be one of “left”, “center”, or “right”.",
+        name: :align,
+        optional: true,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    RichBlockAnimation,
+    "A block with an animation, corresponding to the HTML tag <video>.",
+    [
+      %{
+        description: "Type of the block, always “animation”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The animation",
+        name: :animation,
+        optional: false,
+        type: Telegex.Type.Animation
+      },
+      %{
+        description: "Optional. True, if the media preview is covered by a spoiler animation",
+        name: :has_spoiler,
+        optional: true,
+        type: :boolean
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(RichBlockAudio, "A block with a music file, corresponding to the HTML tag <audio>.", [
+    %{
+      description: "Type of the block, always “audio”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The audio", name: :audio, optional: false, type: Telegex.Type.Audio},
+    %{
+      description: "Optional. Caption of the block",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichBlockCaption
+    }
+  ])
+
+  deftype(
+    RichBlockDocument,
+    "A block with a general file, corresponding to the custom HTML tag <tg-document>.",
+    [
+      %{
+        description: "Type of the block, always “document”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The document",
+        name: :document,
+        optional: false,
+        type: Telegex.Type.Document
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(RichBlockPhoto, "A block with a photo, corresponding to the HTML tag <img>.", [
+    %{
+      description: "Type of the block, always “photo”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Available sizes of the photo",
+      name: :photo,
+      optional: false,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.PhotoSize}
+    },
+    %{
+      description: "Optional. True, if the media preview is covered by a spoiler animation",
+      name: :has_spoiler,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. Caption of the block",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichBlockCaption
+    }
+  ])
+
+  deftype(RichBlockVideo, "A block with a video, corresponding to the HTML tag <video>.", [
+    %{
+      description: "Type of the block, always “video”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "The video", name: :video, optional: false, type: Telegex.Type.Video},
+    %{
+      description: "Optional. True, if the media preview is covered by a spoiler animation",
+      name: :has_spoiler,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. Caption of the block",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichBlockCaption
+    }
+  ])
+
+  deftype(
+    RichBlockVoiceNote,
+    "A block with a voice note, corresponding to the HTML tag <audio>.",
+    [
+      %{
+        description: "Type of the block, always “voice_note”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The voice note",
+        name: :voice_note,
+        optional: false,
+        type: Telegex.Type.Voice
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(
+    RichBlockThinking,
+    "A block with a “Thinking…” placeholder, corresponding to the custom HTML tag <tg-thinking>. The block may be used only in sendRichMessageDraft; therefore, it can't be received in messages. See https://t.me/addemoji/AIActions for examples of custom emoji that are recommended for usage in the block.",
+    [
+      %{
+        description: "Type of the block, always “thinking”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "Text of the block. See https://t.me/addemoji/AIActions for examples of custom emoji that are recommended for usage in the block.",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
+
+  deftype(InputRichBlockListItem, "An item of a list to be sent.", [
+    %{
+      description: "The content of the item",
+      name: :blocks,
+      optional: false,
+      type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputRichBlock}
+    },
+    %{
+      description: "Optional. Pass True if the item has a checkbox",
+      name: :has_checkbox,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. Pass True if the item has a checked checkbox",
+      name: :is_checked,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. For ordered lists, the numeric value of the item label",
+      name: :value,
+      optional: true,
+      type: :integer
+    },
+    %{
+      description:
+        "Optional. For ordered lists, the type of the item label; must be one of “a” for lowercase letters, “A” for uppercase letters, “i” for lowercase Roman numerals, “I” for uppercase Roman numerals, or “1” for decimal numbers",
+      name: :type,
+      optional: true,
+      type: :string
+    }
+  ])
+
+  deftype(InputRichBlockParagraph, "A text paragraph, corresponding to the HTML tag <p>.", [
+    %{
+      description: "Type of the block, always “paragraph”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "Text of the block", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(
+    InputRichBlockSectionHeading,
+    "A section heading, corresponding to the HTML tags <h1>, <h2>, <h3>, <h4>, <h5>, or <h6>.",
+    [
+      %{
+        description: "Type of the block, always “heading”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Text of the block",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Relative size of the text font; 1-6, 1 is the largest, 6 is the smallest",
+        name: :size,
+        optional: false,
+        type: :integer
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockPreformatted,
+    "A preformatted text block, corresponding to the nested HTML tags <pre> and <code>.",
+    [
+      %{
+        description: "Type of the block, always “pre”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Text of the block",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Optional. The programming language of the text",
+        name: :language,
+        optional: true,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(InputRichBlockFooter, "A footer, corresponding to the HTML tag <footer>.", [
+    %{
+      description: "Type of the block, always “footer”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{description: "Text of the block", name: :text, optional: false, type: Telegex.Type.RichText}
+  ])
+
+  deftype(InputRichBlockDivider, "A divider, corresponding to the HTML tag <hr/>.", [
+    %{
+      description: "Type of the block, always “divider”",
+      name: :type,
+      optional: false,
+      type: :string
+    }
+  ])
+
+  deftype(
+    InputRichBlockMathematicalExpression,
+    "A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag <tg-math-block>.",
+    [
+      %{
+        description: "Type of the block, always “mathematical_expression”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The mathematical expression in LaTeX format",
+        name: :expression,
+        optional: false,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockAnchor,
+    "A block with an anchor, corresponding to the HTML tag <a> with the attribute name.",
+    [
+      %{
+        description: "Type of the block, always “anchor”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{description: "The name of the anchor", name: :name, optional: false, type: :string}
+    ]
+  )
+
+  deftype(
+    InputRichBlockList,
+    "A list of blocks, corresponding to the HTML tag <ul> or <ol> with multiple nested tags <li>.",
+    [
+      %{
+        description: "Type of the block, always “list”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Items of the list",
+        name: :items,
+        optional: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.InputRichBlockListItem
+        }
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockBlockQuotation,
+    "A block quotation, corresponding to the HTML tag <blockquote>.",
+    [
+      %{
+        description: "Type of the block, always “blockquote”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Content of the block",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputRichBlock}
+      },
+      %{
+        description: "Optional. Credit of the block",
+        name: :credit,
+        optional: true,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockExpandableBlockQuotation,
+    "A block quotation, corresponding to the HTML tag <blockquote> with the custom attribute \"expandable\".",
+    [
+      %{
+        description: "Type of the block, always “expandable_blockquote”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Content of the block",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputRichBlock}
+      },
+      %{
+        description: "Optional. Credit of the block",
+        name: :credit,
+        optional: true,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockPullQuotation,
+    "A quotation with centered text, loosely corresponding to the HTML tag <aside>.",
+    [
+      %{
+        description: "Type of the block, always “pullquote”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Text of the block",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Optional. Credit of the block",
+        name: :credit,
+        optional: true,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockCollage,
+    "A collage, corresponding to the custom HTML tag <tg-collage>.",
+    [
+      %{
+        description: "Type of the block, always “collage”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Elements of the collage",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputRichBlock}
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockSlideshow,
+    "A slideshow, corresponding to the custom HTML tag <tg-slideshow>.",
+    [
+      %{
+        description: "Type of the block, always “slideshow”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Elements of the slideshow",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputRichBlock}
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(InputRichBlockTable, "A table, corresponding to the HTML tag <table>.", [
+    %{
+      description: "Type of the block, always “table”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "Cells of the table",
+      name: :cells,
+      optional: false,
+      type: %{
+        __struct__: Telegex.TypeDefiner.ArrayType,
+        elem_type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.RichBlockTableCell
+        }
+      }
+    },
+    %{
+      description: "Optional. Pass True if the table has borders",
+      name: :is_bordered,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. Pass True if the table is striped",
+      name: :is_striped,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. Pass True if table cells must have smaller indents",
+      name: :is_compact,
+      optional: true,
+      type: :boolean
+    },
+    %{
+      description: "Optional. Caption of the table",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichText
+    }
+  ])
+
+  deftype(
+    InputRichBlockDetails,
+    "An expandable block for details disclosure, corresponding to the HTML tag <details>.",
+    [
+      %{
+        description: "Type of the block, always “details”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Always shown summary of the block",
+        name: :summary,
+        optional: false,
+        type: Telegex.Type.RichText
+      },
+      %{
+        description: "Content of the block",
+        name: :blocks,
+        optional: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputRichBlock}
+      },
+      %{
+        description: "Optional. Pass True if the content of the block is visible by default",
+        name: :is_open,
+        optional: true,
+        type: :boolean
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockMap,
+    "A block with a map, corresponding to the custom HTML tag <tg-map>. The map's width and height must not exceed 10000 in total. The width and height ratio must be at most 20.",
+    [
+      %{
+        description: "Type of the block, always “map”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "Location of the center of the map",
+        name: :location,
+        optional: false,
+        type: Telegex.Type.Location
+      },
+      %{
+        description: "Optional. Map zoom level; 0-24",
+        name: :zoom,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description: "Optional. Map width; 0-10000",
+        name: :width,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description: "Optional. Map height; 0-10000",
+        name: :height,
+        optional: true,
+        type: :integer
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockButtons,
+    "A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag <tg-button-row>.",
+    [
+      %{
+        description: "Type of the block, always “buttons”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "List of 1-8 buttons to send",
+        name: :buttons,
+        optional: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.ArrayType,
+          elem_type: Telegex.Type.RichMessageButton
+        }
+      },
+      %{
+        description:
+          "Optional. Horizontal alignment of the buttons. Currently, must be one of “left”, “center”, or “right”.",
+        name: :align,
+        optional: true,
+        type: :string
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockAnimation,
+    "A block with an animation, corresponding to the HTML tag <video>.",
+    [
+      %{
+        description: "Type of the block, always “animation”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The animation. Caption is ignored.",
+        name: :animation,
+        optional: false,
+        type: Telegex.Type.InputMediaAnimation
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockAudio,
+    "A block with a music file, corresponding to the HTML tag <audio>.",
+    [
+      %{
+        description: "Type of the block, always “audio”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The audio. Caption is ignored.",
+        name: :audio,
+        optional: false,
+        type: Telegex.Type.InputMediaAudio
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockDocument,
+    "A block with a general file, corresponding to the custom HTML tag <tg-document>.",
+    [
+      %{
+        description: "Type of the block, always “document”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The document. Caption is ignored.",
+        name: :document,
+        optional: false,
+        type: Telegex.Type.InputMediaDocument
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(InputRichBlockPhoto, "A block with a photo, corresponding to the HTML tag <img>.", [
+    %{
+      description: "Type of the block, always “photo”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "The photo. Caption is ignored.",
+      name: :photo,
+      optional: false,
+      type: Telegex.Type.InputMediaPhoto
+    },
+    %{
+      description: "Optional. Caption of the block",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichBlockCaption
+    }
+  ])
+
+  deftype(InputRichBlockVideo, "A block with a video, corresponding to the HTML tag <video>.", [
+    %{
+      description: "Type of the block, always “video”",
+      name: :type,
+      optional: false,
+      type: :string
+    },
+    %{
+      description: "The video. Caption is ignored.",
+      name: :video,
+      optional: false,
+      type: Telegex.Type.InputMediaVideo
+    },
+    %{
+      description: "Optional. Caption of the block",
+      name: :caption,
+      optional: true,
+      type: Telegex.Type.RichBlockCaption
+    }
+  ])
+
+  deftype(
+    InputRichBlockVoiceNote,
+    "A block with a voice note, corresponding to the HTML tag <audio>.",
+    [
+      %{
+        description: "Type of the block, always “voice_note”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description: "The voice note. Caption is ignored.",
+        name: :voice_note,
+        optional: false,
+        type: Telegex.Type.InputMediaVoiceNote
+      },
+      %{
+        description: "Optional. Caption of the block",
+        name: :caption,
+        optional: true,
+        type: Telegex.Type.RichBlockCaption
+      }
+    ]
+  )
+
+  deftype(
+    InputRichBlockThinking,
+    "A block with a “Thinking…” placeholder, corresponding to the custom HTML tag <tg-thinking>. The block may be used only in sendRichMessageDraft; therefore, it can't be received in messages. See https://t.me/addemoji/AIActions for examples of custom emoji that are recommended for usage in the block.",
+    [
+      %{
+        description: "Type of the block, always “thinking”",
+        name: :type,
+        optional: false,
+        type: :string
+      },
+      %{
+        description:
+          "Text of the block. See https://t.me/addemoji/AIActions for examples of custom emoji that are recommended for usage in the block.",
+        name: :text,
+        optional: false,
+        type: Telegex.Type.RichText
+      }
+    ]
+  )
 end

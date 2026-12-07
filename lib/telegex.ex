@@ -23,7 +23,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Timeout in seconds for long polling. Defaults to 0, i.e. usual short polling. Should be positive, short polling should be used for testing purposes only.",
+          "Timeout in seconds for long polling. Defaults to 0, i.e. usual short polling. Should be positive; short polling should be used for testing purposes only.",
         name: :timeout,
         required: false,
         type: :integer
@@ -41,11 +41,11 @@ defmodule Telegex do
 
   defmethod(
     "setWebhook",
-    "Use this method to specify a URL and receive incoming updates via an outgoing webhook. Whenever there is an update for the bot, we will send an HTTPS POST request to the specified URL, containing a JSON-serialized Update. In case of an unsuccessful request (a request with response HTTP status code different from 2XY), we will repeat the request and give up after a reasonable amount of attempts. Returns True on success.",
+    "Use this method to specify a URL and receive incoming updates via an outgoing webhook. Whenever there is an update for the bot, we will send an HTTPS POST request to the specified URL, containing a JSON-serialized Update. In case of an unsuccessful request (a request with response HTTP status code different from 2XY), we will repeat the request and give up after a reasonable number of attempts. Returns True on success.",
     [
       %{
         description:
-          "HTTPS URL to send updates to. Use an empty string to remove webhook integration",
+          "HTTPS URL to send updates to. Use an empty string to remove webhook integration.",
         name: :url,
         required: true,
         type: :string
@@ -73,7 +73,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "A JSON-serialized list of the update types you want your bot to receive. For example, specify [\"message\", \"edited_channel_post\", \"callback_query\"] to only receive updates of these types. See Update for a complete list of available update types. Specify an empty list to receive all update types except chat_member, message_reaction, and message_reaction_count (default). If not specified, the previous setting will be used.\nPlease note that this parameter doesn't affect updates created before the call to the setWebhook, so unwanted updates may be received for a short period of time.",
+          "A JSON-serialized list of the update types you want your bot to receive. For example, specify [\"message\", \"edited_channel_post\", \"callback_query\"] to only receive updates of these types. See Update for a complete list of available update types. Specify an empty list to receive all update types except chat_member, message_reaction, and message_reaction_count (default). If not specified, the previous setting will be used.\nPlease note that this parameter doesn't affect updates created before the call to setWebhook, so unwanted updates may be received for a short period of time.",
         name: :allowed_updates,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :string}
@@ -111,21 +111,21 @@ defmodule Telegex do
 
   defmethod(
     "getWebhookInfo",
-    "Use this method to get current webhook status. Requires no parameters. On success, returns a WebhookInfo object. If the bot is using getUpdates, will return an object with the url field empty.",
+    "Use this method to get the current webhook status. Requires no parameters. On success, returns a WebhookInfo object. If the bot is using getUpdates, it will return an object with the url field empty.",
     [],
     Telegex.Type.WebhookInfo
   )
 
   defmethod(
     "getMe",
-    "A simple method for testing your bot's authentication token. Requires no parameters. Returns basic information about the bot in form of a User object.",
+    "A simple method for testing your bot's authentication token. Requires no parameters. Returns information about the bot in the form of a BotFullInfo object.",
     [],
-    Telegex.Type.User
+    Telegex.Type.BotFullInfo
   )
 
   defmethod(
     "logOut",
-    "Use this method to log out from the cloud Bot API server before launching the bot locally. You must log out the bot before running it locally, otherwise there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log in back to the cloud Bot API server for 10 minutes. Returns True on success. Requires no parameters.",
+    "Use this method to log out from the cloud Bot API server before launching the bot locally. You must log out the bot before running it locally; otherwise, there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log back in to the cloud Bot API server for 10 minutes. Returns True on success. Requires no parameters.",
     [],
     :boolean
   )
@@ -150,9 +150,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -168,6 +168,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description: "Text of the message to be sent, 1-4096 characters after entities parsing",
@@ -237,7 +244,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -260,7 +267,7 @@ defmodule Telegex do
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -281,7 +288,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup or channel in the format @username)",
+          "Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup, or channel in the format @username)",
         name: :from_chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -331,11 +338,11 @@ defmodule Telegex do
 
   defmethod(
     "forwardMessages",
-    "Use this method to forward multiple messages of any kind. If some of the specified messages can't be found or forwarded, they are skipped. Service messages and messages with protected content can't be forwarded. Album grouping is kept for forwarded messages. On success, an array of MessageId of the sent messages is returned.",
+    "Use this method to forward multiple messages of any kind. If some of the specified messages can't be found or forwarded, they are skipped. Service messages and messages with protected content can't be forwarded. Album grouping is kept for forwarded messages. On success, an Array of MessageId of the sent messages is returned.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -356,7 +363,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup or channel in the format @username)",
+          "Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup, or channel in the format @username)",
         name: :from_chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -387,11 +394,11 @@ defmodule Telegex do
 
   defmethod(
     "copyMessage",
-    "Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method forwardMessage, but the copied message doesn't have a link to the original message. Returns the MessageId of the sent message on success.",
+    "Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_ids is known to the bot. The method is analogous to the method forwardMessage, but the copied message doesn't have a link to the original message. Returns the MessageId of the sent message on success.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -412,7 +419,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup or channel in the format @username)",
+          "Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup, or channel in the format @username)",
         name: :from_chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -431,7 +438,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "New caption for media, 0-1024 characters after entities parsing. If not specified, the original caption is kept",
+          "New caption for media, 0-1024 characters after entities parsing. If not specified, the original caption is kept.",
         name: :caption,
         required: false,
         type: :string
@@ -452,7 +459,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Pass True, if the caption must be shown above the message media. Ignored if a new caption isn't specified.",
+          "Pass True if the caption must be shown above the message media. Ignored if a new caption isn't specified.",
         name: :show_caption_above_media,
         required: false,
         type: :boolean
@@ -499,7 +506,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -518,11 +525,11 @@ defmodule Telegex do
 
   defmethod(
     "copyMessages",
-    "Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method forwardMessages, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an array of MessageId of the sent messages is returned.",
+    "Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_ids is known to the bot. The method is analogous to the method forwardMessages, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an Array of MessageId of the sent messages is returned.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -543,7 +550,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup or channel in the format @username)",
+          "Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup, or channel in the format @username)",
         name: :from_chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -591,9 +598,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -609,6 +616,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description:
@@ -642,7 +656,7 @@ defmodule Telegex do
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Pass True, if the caption must be shown above the message media",
+        description: "Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         required: false,
         type: :boolean
@@ -695,7 +709,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -725,9 +739,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target channel (in the format @channelusername)",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -746,6 +760,13 @@ defmodule Telegex do
       },
       %{
         description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
+      },
+      %{
+        description:
           "Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. More information on Sending Files ». Sending live photos by a URL is currently unsupported.",
         name: :live_photo,
         required: true,
@@ -756,7 +777,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. More information on Sending Files ». Sending live photos by a URL is currently unsupported.",
+          "The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new photo using multipart/form-data. More information on Sending Files ». Sending live photos by a URL is currently unsupported.",
         name: :photo,
         required: true,
         type: %{
@@ -766,14 +787,14 @@ defmodule Telegex do
       },
       %{
         description:
-          "Video caption (may also be used when resending videos by file_id), 0-1024 characters after entities parsing",
+          "Live photo caption (may also be used when resending live photos by file_id), 0-1024 characters after entities parsing",
         name: :caption,
         required: false,
         type: :string
       },
       %{
         description:
-          "Mode for parsing entities in the video caption. See formatting options for more details.",
+          "Mode for parsing entities in the live photo caption. See formatting options for more details.",
         name: :parse_mode,
         required: false,
         type: :string
@@ -786,13 +807,13 @@ defmodule Telegex do
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Pass True, if the caption must be shown above the message media",
+        description: "Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         required: false,
         type: :boolean
       },
       %{
-        description: "Pass True if the video needs to be covered with a spoiler animation",
+        description: "Pass True if the live photo needs to be covered with a spoiler animation",
         name: :has_spoiler,
         required: false,
         type: :boolean
@@ -858,7 +879,7 @@ defmodule Telegex do
 
   defmethod(
     "sendAudio",
-    "Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent Message is returned. Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the future.",
+    "Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent Message is returned. Bots can currently send audio files of up to 50 MB in size; this limit may be changed in the future.",
     [
       %{
         description:
@@ -869,9 +890,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -887,6 +908,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description:
@@ -928,7 +956,7 @@ defmodule Telegex do
       %{description: "Track name", name: :title, required: false, type: :string},
       %{
         description:
-          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
         name: :thumbnail,
         required: false,
         type: %{
@@ -978,7 +1006,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -997,7 +1025,7 @@ defmodule Telegex do
 
   defmethod(
     "sendDocument",
-    "Use this method to send general files. On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.",
+    "Use this method to send general files. On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size; this limit may be changed in the future.",
     [
       %{
         description:
@@ -1008,9 +1036,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -1029,6 +1057,13 @@ defmodule Telegex do
       },
       %{
         description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
+      },
+      %{
+        description:
           "File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. More information on Sending Files »",
         name: :document,
         required: true,
@@ -1039,7 +1074,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
         name: :thumbnail,
         required: false,
         type: %{
@@ -1117,7 +1152,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -1136,7 +1171,7 @@ defmodule Telegex do
 
   defmethod(
     "sendVideo",
-    "Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be sent as Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.",
+    "Use this method to send video files; Telegram clients support MPEG4 videos (other formats may be sent as Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size; this limit may be changed in the future.",
     [
       %{
         description:
@@ -1147,9 +1182,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -1165,6 +1200,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description:
@@ -1186,7 +1228,7 @@ defmodule Telegex do
       %{description: "Video height", name: :height, required: false, type: :integer},
       %{
         description:
-          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
         name: :thumbnail,
         required: false,
         type: %{
@@ -1232,7 +1274,7 @@ defmodule Telegex do
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Pass True, if the caption must be shown above the message media",
+        description: "Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         required: false,
         type: :boolean
@@ -1291,7 +1333,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -1310,7 +1352,7 @@ defmodule Telegex do
 
   defmethod(
     "sendAnimation",
-    "Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent Message is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future.",
+    "Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent Message is returned. Bots can currently send animation files of up to 50 MB in size; this limit may be changed in the future.",
     [
       %{
         description:
@@ -1321,9 +1363,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -1339,6 +1381,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description:
@@ -1360,7 +1409,7 @@ defmodule Telegex do
       %{description: "Animation height", name: :height, required: false, type: :integer},
       %{
         description:
-          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
         name: :thumbnail,
         required: false,
         type: %{
@@ -1370,7 +1419,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Animation caption (may also be used when resending animation by file_id), 0-1024 characters after entities parsing",
+          "Animation caption (may also be used when resending animations by file_id), 0-1024 characters after entities parsing",
         name: :caption,
         required: false,
         type: :string
@@ -1390,7 +1439,7 @@ defmodule Telegex do
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Pass True, if the caption must be shown above the message media",
+        description: "Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         required: false,
         type: :boolean
@@ -1443,7 +1492,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -1462,7 +1511,7 @@ defmodule Telegex do
 
   defmethod(
     "sendVoice",
-    "Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.",
+    "Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size; this limit may be changed in the future.",
     [
       %{
         description:
@@ -1473,9 +1522,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -1491,6 +1540,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description:
@@ -1570,7 +1626,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -1589,7 +1645,7 @@ defmodule Telegex do
 
   defmethod(
     "sendVideoNote",
-    "As of v.4.0, Telegram clients support rounded square MPEG4 videos of up to 1 minute long. Use this method to send video messages. On success, the sent Message is returned.",
+    "Use this method to send a rounded square MPEG4 video up to 1 minute long. On success, the sent Message is returned.",
     [
       %{
         description:
@@ -1600,9 +1656,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -1621,7 +1677,14 @@ defmodule Telegex do
       },
       %{
         description:
-          "Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. More information on Sending Files ». Sending video notes by a URL is currently unsupported",
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
+      },
+      %{
+        description:
+          "Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. More information on Sending Files ». Sending video notes by a URL is currently unsupported.",
         name: :video_note,
         required: true,
         type: %{
@@ -1643,7 +1706,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
+          "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »",
         name: :thumbnail,
         required: false,
         type: %{
@@ -1693,7 +1756,258 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
+        name: :reply_markup,
+        required: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.UnionType,
+          types: [
+            Telegex.Type.InlineKeyboardMarkup,
+            Telegex.Type.ReplyKeyboardMarkup,
+            Telegex.Type.ReplyKeyboardRemove,
+            Telegex.Type.ForceReply
+          ]
+        }
+      }
+    ],
+    Telegex.Type.Message
+  )
+
+  defmethod(
+    "sendWidget",
+    "Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.",
+    [
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
+        name: :chat_id,
+        required: true,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description:
+          "Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only",
+        name: :message_thread_id,
+        required: false,
+        type: :integer
+      },
+      %{
+        description:
+          "HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.",
+        name: :html,
+        required: true,
+        type: :string
+      },
+      %{
+        description:
+          "Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble.",
+        name: :width,
+        required: false,
+        type: :integer
+      },
+      %{
+        description:
+          "Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600.",
+        name: :height,
+        required: false,
+        type: :integer
+      },
+      %{
+        description:
+          "Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data.",
+        name: :public_data,
+        required: false,
+        type: :string
+      },
+      %{
+        description: "Data of the widget, which is specific to the message, 0-1024 bytes",
+        name: :chat_data,
+        required: false,
+        type: :string
+      },
+      %{
+        description: "Widget caption, 0-1024 characters after entities parsing",
+        name: :caption,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "Mode for parsing entities in the widget caption. See formatting options for more details.",
+        name: :parse_mode,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode",
+        name: :caption_entities,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
+        description: "Pass True if the caption must be shown above the widget",
+        name: :show_caption_above_media,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description: "Pass True to allow the widget to send queries to the bot",
+        name: :allow_queries,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to create a shared widget, which can be sent again using the method sendSharedWidget",
+        name: :is_shared,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Sends the message silently. Users will receive a notification with no sound.",
+        name: :disable_notification,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description: "Protects the contents of the sent message from forwarding and saving",
+        name: :protect_content,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.",
+        name: :allow_paid_broadcast,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Unique identifier of the message effect to be added to the message; for private chats only",
+        name: :message_effect_id,
+        required: false,
+        type: :string
+      },
+      %{
+        description: "Description of the message to reply to",
+        name: :reply_parameters,
+        required: false,
+        type: Telegex.Type.ReplyParameters
+      },
+      %{
+        description:
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
+        name: :reply_markup,
+        required: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.UnionType,
+          types: [
+            Telegex.Type.InlineKeyboardMarkup,
+            Telegex.Type.ReplyKeyboardMarkup,
+            Telegex.Type.ReplyKeyboardRemove,
+            Telegex.Type.ForceReply
+          ]
+        }
+      }
+    ],
+    Telegex.Type.Message
+  )
+
+  defmethod(
+    "sendSharedWidget",
+    "Use this method to resend a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.",
+    [
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
+        name: :chat_id,
+        required: true,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description:
+          "Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only",
+        name: :message_thread_id,
+        required: false,
+        type: :integer
+      },
+      %{
+        description: "Unique identifier of the shared widget",
+        name: :widget_id,
+        required: true,
+        type: :string
+      },
+      %{
+        description: "Data of the widget, which is specific to the message, 0-1024 bytes",
+        name: :chat_data,
+        required: false,
+        type: :string
+      },
+      %{
+        description: "Widget caption, 0-1024 characters after entities parsing",
+        name: :caption,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "Mode for parsing entities in the widget caption. See formatting options for more details.",
+        name: :parse_mode,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode",
+        name: :caption_entities,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
+        description: "Pass True if the caption must be shown above the widget",
+        name: :show_caption_above_media,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Sends the message silently. Users will receive a notification with no sound.",
+        name: :disable_notification,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description: "Protects the contents of the sent message from forwarding and saving",
+        name: :protect_content,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.",
+        name: :allow_paid_broadcast,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Unique identifier of the message effect to be added to the message; for private chats only",
+        name: :message_effect_id,
+        required: false,
+        type: :string
+      },
+      %{
+        description: "Description of the message to reply to",
+        name: :reply_parameters,
+        required: false,
+        type: Telegex.Type.ReplyParameters
+      },
+      %{
+        description:
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -1723,7 +2037,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username. If the chat is a channel, all Telegram Star proceeds from this media will be credited to the chat's balance. Otherwise, they will be credited to the bot's balance.",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username. If the chat is a channel, all Telegram Star proceeds from this media will be credited to the chat's balance. Otherwise, they will be credited to the bot's balance.",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -1750,14 +2064,14 @@ defmodule Telegex do
         type: :integer
       },
       %{
-        description: "A JSON-serialized array describing the media to be sent; up to 10 items",
+        description: "A JSON-serialized Array describing the media to be sent; up to 10 items",
         name: :media,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.InputPaidMedia}
       },
       %{
         description:
-          "Bot-defined paid media payload, 0-128 bytes. This will not be displayed to the user, use it for your internal processes.",
+          "Bot-defined paid media payload, 0-128 bytes. This will not be displayed to the user; use it for your internal processes.",
         name: :payload,
         required: false,
         type: :string
@@ -1783,7 +2097,7 @@ defmodule Telegex do
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       },
       %{
-        description: "Pass True, if the caption must be shown above the message media",
+        description: "Pass True if the caption must be shown above the message media",
         name: :show_caption_above_media,
         required: false,
         type: :boolean
@@ -1823,7 +2137,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -1842,7 +2156,7 @@ defmodule Telegex do
 
   defmethod(
     "sendMediaGroup",
-    "Use this method to send a group of photos, live photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an array of Message objects that were sent is returned.",
+    "Use this method to send a group of photos, live photos, videos, documents or audios as an album. Documents and audio files can only be grouped in an album with messages of the same type. On success, an Array of Message objects that were sent is returned.",
     [
       %{
         description:
@@ -1853,7 +2167,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -1874,7 +2188,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "A JSON-serialized array describing messages to be sent, must include 2-10 items",
+          "A JSON-serialized Array describing messages to be sent, must include 2-10 items",
         name: :media,
         required: true,
         type: %{
@@ -1932,7 +2246,7 @@ defmodule Telegex do
 
   defmethod(
     "sendLocation",
-    "Use this method to send point on the map. On success, the sent Message is returned.",
+    "Use this method to send a point on the map. On success, the sent Message is returned.",
     [
       %{
         description:
@@ -1943,9 +2257,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -1962,6 +2276,13 @@ defmodule Telegex do
         required: false,
         type: :integer
       },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
+      },
       %{description: "Latitude of the location", name: :latitude, required: true, type: :float},
       %{description: "Longitude of the location", name: :longitude, required: true, type: :float},
       %{
@@ -1972,7 +2293,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Period in seconds during which the location will be updated (see Live Locations, should be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely.",
+          "Period in seconds during which the location will be updated (see Live Locations), must be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely. Must be 0 for ephemeral messages.",
         name: :live_period,
         required: false,
         type: :integer
@@ -2033,7 +2354,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -2063,9 +2384,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -2081,6 +2402,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{description: "Latitude of the venue", name: :latitude, required: true, type: :float},
       %{description: "Longitude of the venue", name: :longitude, required: true, type: :float},
@@ -2153,7 +2481,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -2183,9 +2511,9 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -2201,6 +2529,13 @@ defmodule Telegex do
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description: "Contact's phone number",
@@ -2258,7 +2593,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -2288,7 +2623,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username. Polls can't be sent to channel direct messages chats.",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username. Polls can't be sent to channel direct messages chats.",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -2308,14 +2643,14 @@ defmodule Telegex do
       },
       %{
         description:
-          "Mode for parsing entities in the question. See formatting options for more details. Currently, only custom emoji entities are allowed",
+          "Mode for parsing entities in the question. See formatting options for more details. Currently, only custom emoji entities are allowed.",
         name: :question_parse_mode,
         required: false,
         type: :string
       },
       %{
         description:
-          "A JSON-serialized list of special entities that appear in the poll question. It can be specified instead of question_parse_mode",
+          "A JSON-serialized list of special entities that appear in the poll question. It can be specified instead of question_parse_mode.",
         name: :question_entities,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
@@ -2342,47 +2677,47 @@ defmodule Telegex do
         type: :string
       },
       %{
-        description: "Pass True, if the poll allows multiple answers, defaults to False",
+        description: "Pass True if the poll allows multiple answers, defaults to False",
         name: :allows_multiple_answers,
         required: false,
         type: :boolean
       },
       %{
         description:
-          "Pass True, if the poll allows to change chosen answer options, defaults to False for quizzes and to True for regular polls",
+          "Pass True if the poll allows changing the chosen answer options, defaults to False for quizzes and to True for regular polls",
         name: :allows_revoting,
         required: false,
         type: :boolean
       },
       %{
-        description: "Pass True, if the poll options must be shown in random order",
+        description: "Pass True if the poll options must be shown in random order",
         name: :shuffle_options,
         required: false,
         type: :boolean
       },
       %{
         description:
-          "Pass True, if answer options can be added to the poll after creation; not supported for anonymous polls and quizzes",
+          "Pass True if answer options can be added to the poll after creation; not supported for anonymous polls and quizzes",
         name: :allow_adding_options,
         required: false,
         type: :boolean
       },
       %{
-        description: "Pass True, if poll results must be shown only after the poll closes",
+        description: "Pass True if poll results must be shown only after the poll closes",
         name: :hide_results_until_closes,
         required: false,
         type: :boolean
       },
       %{
         description:
-          "Pass True, if voting is limited to users who have been members of the chat where the poll is being sent for more than 24 hours; for channel chats only",
+          "Pass True if voting is limited to users who have been members of the chat where the poll is being sent for more than 24 hours; for channel chats only",
         name: :members_only,
         required: false,
         type: :boolean
       },
       %{
         description:
-          "A JSON-serialized list of 0-12 two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll; for channel chats only. If omitted or empty, then users from any country can participate in the poll.",
+          "A JSON-serialized list of 0-12 two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll; for channel chats only. Use “FT” as a country code to allow users with anonymous numbers to vote. If omitted or empty, then users from any country can participate in the poll.",
         name: :country_codes,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :string}
@@ -2410,7 +2745,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "A JSON-serialized list of special entities that appear in the poll explanation. It can be specified instead of explanation_parse_mode",
+          "A JSON-serialized list of special entities that appear in the poll explanation. It can be specified instead of explanation_parse_mode.",
         name: :explanation_entities,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
@@ -2504,7 +2839,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -2593,7 +2928,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -2614,7 +2949,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Emoji on which the dice throw animation is based. Currently, must be one of “”, “”, “”, “”, “”, or “”. Dice can have values 1-6 for “”, “” and “”, values 1-5 for “” and “”, and values 1-64 for “”. Defaults to “”",
+          "Emoji on which the dice throw animation is based. Currently, must be one of “”, “”, “”, “”, “”, or “”. Dice can have values 1-6 for “”, “” and “”, values 1-5 for “” and “”, and values 1-64 for “”. Defaults to “”.",
         name: :emoji,
         required: false,
         type: :string
@@ -2661,7 +2996,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -2696,7 +3031,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier of the message draft; must be non-zero. Changes of drafts with the same identifier are animated.",
+          "Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated. Otherwise, the draft is replaced without animation.",
         name: :draft_id,
         required: true,
         type: :integer
@@ -2721,6 +3056,20 @@ defmodule Telegex do
         name: :entities,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
+        description:
+          "Pass True to show the user a button to stop further drafts. The bot will receive an Update “stopped_message_generation” if the user presses the button.",
+        name: :can_stop,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to keep the draft in the chat when the button is pressed. The draft will still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot should send it as a new message.",
+        name: :keep_on_stop,
+        required: false,
+        type: :boolean
       }
     ],
     :boolean
@@ -2739,7 +3088,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username. Channel chats and channel direct messages chats aren't supported.",
+          "Unique identifier for the target chat or username of the target bot or supergroup in the format @username. Channel chats and channel direct messages chats aren't supported.",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -2768,7 +3117,7 @@ defmodule Telegex do
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -2913,7 +3262,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Date when the user will be unbanned; Unix time. If user is banned for more than 366 days or less than 30 seconds from the current time they are considered to be banned forever. Applied for supergroups and channels only.",
+          "Date when the user will be unbanned; Unix time. If the user is banned for more than 366 days or less than 30 seconds from the current time, they are considered to be banned forever. Applied for supergroups and channels only.",
         name: :until_date,
         required: false,
         type: :integer
@@ -2988,7 +3337,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Date when restrictions will be lifted for the user; Unix time. If user is restricted for more than 366 days or less than 30 seconds from the current time, they are considered to be restricted forever",
+          "Date when restrictions will be lifted for the user; Unix time. If the user is restricted for more than 366 days or less than 30 seconds from the current time, they are considered to be restricted forever.",
         name: :until_date,
         required: false,
         type: :integer
@@ -3041,7 +3390,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Pass True if the administrator can restrict, ban or unban chat members, or access supergroup statistics. For backward compatibility, defaults to True for promotions of channel administrators",
+          "Pass True if the administrator can restrict, ban or unban chat members, or access supergroup statistics. For backward compatibility, defaults to True for promotions of channel administrators.",
         name: :can_restrict_members,
         required: false,
         type: :boolean
@@ -3055,7 +3404,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Pass True if the administrator can change chat title, photo and other settings",
+          "Pass True if the administrator can change the chat title, photo and other settings",
         name: :can_change_info,
         required: false,
         type: :boolean
@@ -3123,6 +3472,13 @@ defmodule Telegex do
         description:
           "Pass True if the administrator can edit the tags of regular members; for groups and supergroups only",
         name: :can_manage_tags,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True if the administrator can manage chat welcome messages or directly send them in the case of bots",
+        name: :can_send_welcome_messages,
         required: false,
         type: :boolean
       }
@@ -3229,7 +3585,7 @@ defmodule Telegex do
 
   defmethod(
     "setChatPermissions",
-    "Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the can_restrict_members administrator rights. Returns True on success.",
+    "Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the can_restrict_members administrator right. Returns True on success.",
     [
       %{
         description:
@@ -3272,7 +3628,7 @@ defmodule Telegex do
 
   defmethod(
     "createChatInviteLink",
-    "Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink. Returns the new invite link as ChatInviteLink object.",
+    "Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink. Returns the new invite link as a ChatInviteLink object.",
     [
       %{
         description:
@@ -3302,7 +3658,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "True, if users joining the chat via the link need to be approved by chat administrators. If True, member_limit can't be specified",
+          "True, if users joining the chat via the link need to be approved by chat administrators. If True, member_limit can't be specified.",
         name: :creates_join_request,
         required: false,
         type: :boolean
@@ -3349,7 +3705,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "True, if users joining the chat via the link need to be approved by chat administrators. If True, member_limit can't be specified",
+          "True, if users joining the chat via the link need to be approved by chat administrators. If True, member_limit can't be specified.",
         name: :creates_join_request,
         required: false,
         type: :boolean
@@ -3360,7 +3716,7 @@ defmodule Telegex do
 
   defmethod(
     "createChatSubscriptionInviteLink",
-    "Use this method to create a subscription invite link for a channel chat. The bot must have the can_invite_users administrator rights. The link can be edited using the method editChatSubscriptionInviteLink or revoked using the method revokeChatInviteLink. Returns the new invite link as a ChatInviteLink object.",
+    "Use this method to create a subscription invite link for a channel chat. The bot must have the can_invite_users administrator right. The link can be edited using the method editChatSubscriptionInviteLink or revoked using the method revokeChatInviteLink. Returns the new invite link as a ChatInviteLink object.",
     [
       %{
         description:
@@ -3395,7 +3751,7 @@ defmodule Telegex do
 
   defmethod(
     "editChatSubscriptionInviteLink",
-    "Use this method to edit a subscription invite link created by the bot. The bot must have the can_invite_users administrator rights. Returns the edited invite link as a ChatInviteLink object.",
+    "Use this method to edit a subscription invite link created by the bot. The bot must have the can_invite_users administrator right. Returns the edited invite link as a ChatInviteLink object.",
     [
       %{
         description:
@@ -3422,7 +3778,7 @@ defmodule Telegex do
 
   defmethod(
     "revokeChatInviteLink",
-    "Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as ChatInviteLink object.",
+    "Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as a ChatInviteLink object.",
     [
       %{
         description:
@@ -3478,6 +3834,48 @@ defmodule Telegex do
         name: :user_id,
         required: true,
         type: :integer
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "answerChatJoinRequestQuery",
+    "Use this method to process a received chat join request query. Returns True on success.",
+    [
+      %{
+        description: "Unique identifier of the join request query",
+        name: :chat_join_request_query_id,
+        required: true,
+        type: :string
+      },
+      %{
+        description:
+          "Result of the query. Must be either “approve” to allow the user to join the chat, “decline” to disallow the user to join the chat, or “queue” to leave the decision to other administrators.",
+        name: :result,
+        required: true,
+        type: :string
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "sendChatJoinRequestWebApp",
+    "Use this method to process a received chat join request query by showing a Mini App to the user before deciding the outcome. Call answerChatJoinRequestQuery to resolve the join request query based on the user interaction with the Mini App. Returns True on success.",
+    [
+      %{
+        description: "Unique identifier of the join request query",
+        name: :chat_join_request_query_id,
+        required: true,
+        type: :string
+      },
+      %{
+        description:
+          "An HTTPS URL of a Web App to be opened with additional data as specified in Initializing Web Apps",
+        name: :web_app_url,
+        required: true,
+        type: :string
       }
     ],
     :boolean
@@ -3694,7 +4092,7 @@ defmodule Telegex do
 
   defmethod(
     "getChatMemberCount",
-    "Use this method to get the number of members in a chat. Returns Int on success.",
+    "Use this method to get the number of members in a chat. Returns Integer on success.",
     [
       %{
         description:
@@ -3729,8 +4127,15 @@ defmodule Telegex do
   )
 
   defmethod(
+    "getChatShareThemeBackdrops",
+    "Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns a ChatShareThemeBackdrops object.",
+    [],
+    Telegex.Type.ChatShareThemeBackdrops
+  )
+
+  defmethod(
     "getUserPersonalChatMessages",
-    "Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an array of Message objects is returned.",
+    "Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an Array of Message objects is returned.",
     [
       %{
         description: "Unique identifier for the target user",
@@ -3793,7 +4198,7 @@ defmodule Telegex do
 
   defmethod(
     "createForumTopic",
-    "Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. Returns information about the created topic as a ForumTopic object.",
+    "Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. In the case of a private chat, a link to the topic can be created in the format https://t.me/<bot_username>/<message_thread_id>; the link opens the topic only for the user. Returns information about the created topic as a ForumTopic object.",
     [
       %{
         description:
@@ -3805,7 +4210,7 @@ defmodule Telegex do
       %{description: "Topic name, 1-128 characters", name: :name, required: true, type: :string},
       %{
         description:
-          "Color of the topic icon in RGB format. Currently, must be one of 7322096 (0x6FB9F0), 16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2), or 16478047 (0xFB6F5F)",
+          "Color of the topic icon in RGB format. Currently, must be one of 7322096 (0x6FB9F0), 16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2), or 16478047 (0xFB6F5F).",
         name: :icon_color,
         required: false,
         type: :integer
@@ -3823,7 +4228,7 @@ defmodule Telegex do
 
   defmethod(
     "editForumTopic",
-    "Use this method to edit name and icon of a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success.",
+    "Use this method to edit the name and icon of a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right, unless it is the creator of the topic. Returns True on success.",
     [
       %{
         description:
@@ -3840,14 +4245,14 @@ defmodule Telegex do
       },
       %{
         description:
-          "New topic name, 0-128 characters. If not specified or empty, the current name of the topic will be kept",
+          "New topic name, 0-128 characters. If not specified or empty, the current name of the topic will be kept.",
         name: :name,
         required: false,
         type: :string
       },
       %{
         description:
-          "New unique identifier of the custom emoji shown as the topic icon. Use getForumTopicIconStickers to get all allowed custom emoji identifiers. Pass an empty string to remove the icon. If not specified, the current icon will be kept",
+          "New unique identifier of the custom emoji shown as the topic icon. Use getForumTopicIconStickers to get all allowed custom emoji identifiers. Pass an empty string to remove the icon. If not specified, the current icon will be kept.",
         name: :icon_custom_emoji_id,
         required: false,
         type: :string
@@ -3858,7 +4263,7 @@ defmodule Telegex do
 
   defmethod(
     "closeForumTopic",
-    "Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success.",
+    "Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right, unless it is the creator of the topic. Returns True on success.",
     [
       %{
         description:
@@ -3879,7 +4284,7 @@ defmodule Telegex do
 
   defmethod(
     "reopenForumTopic",
-    "Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success.",
+    "Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right, unless it is the creator of the topic. Returns True on success.",
     [
       %{
         description:
@@ -3900,7 +4305,7 @@ defmodule Telegex do
 
   defmethod(
     "deleteForumTopic",
-    "Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_delete_messages administrator rights. Returns True on success.",
+    "Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_delete_messages administrator right. Returns True on success.",
     [
       %{
         description:
@@ -3942,7 +4347,7 @@ defmodule Telegex do
 
   defmethod(
     "editGeneralForumTopic",
-    "Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. Returns True on success.",
+    "Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. Returns True on success.",
     [
       %{
         description:
@@ -3963,7 +4368,7 @@ defmodule Telegex do
 
   defmethod(
     "closeGeneralForumTopic",
-    "Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. Returns True on success.",
+    "Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. Returns True on success.",
     [
       %{
         description:
@@ -3978,7 +4383,7 @@ defmodule Telegex do
 
   defmethod(
     "reopenGeneralForumTopic",
-    "Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically unhidden if it was hidden. Returns True on success.",
+    "Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. The topic will be automatically unhidden if it was hidden. Returns True on success.",
     [
       %{
         description:
@@ -3993,7 +4398,7 @@ defmodule Telegex do
 
   defmethod(
     "hideGeneralForumTopic",
-    "Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically closed if it was open. Returns True on success.",
+    "Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. The topic will be automatically closed if it was open. Returns True on success.",
     [
       %{
         description:
@@ -4008,7 +4413,7 @@ defmodule Telegex do
 
   defmethod(
     "unhideGeneralForumTopic",
-    "Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. Returns True on success.",
+    "Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. Returns True on success.",
     [
       %{
         description:
@@ -4038,7 +4443,7 @@ defmodule Telegex do
 
   defmethod(
     "answerCallbackQuery",
-    "Use this method to send answers to callback queries sent from inline keyboards. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.",
+    "Use this method to send answers to callback queries sent from inline keyboards or rich messages. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.",
     [
       %{
         description: "Unique identifier for the query to be answered",
@@ -4048,14 +4453,14 @@ defmodule Telegex do
       },
       %{
         description:
-          "Text of the notification. If not specified, nothing will be shown to the user, 0-200 characters",
+          "Text of the notification. If not specified, nothing will be shown to the user, 0-200 characters.",
         name: :text,
         required: false,
         type: :string
       },
       %{
         description:
-          "If True, an alert will be shown by the client instead of a notification at the top of the chat screen. Defaults to false.",
+          "If True, an alert will be shown by the client instead of a notification at the top of the chat screen. Defaults to False.",
         name: :show_alert,
         required: false,
         type: :boolean
@@ -4069,10 +4474,30 @@ defmodule Telegex do
       },
       %{
         description:
-          "The maximum amount of time in seconds that the result of the callback query may be cached client-side. Telegram apps will support caching starting in version 3.14. Defaults to 0.",
+          "The maximum amount of time in seconds that the result of the callback query may be cached client-side. Defaults to 0.",
         name: :cache_time,
         required: false,
         type: :integer
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "answerWidgetQuery",
+    "Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.",
+    [
+      %{
+        description: "Unique identifier for the query to be answered",
+        name: :widget_query_id,
+        required: true,
+        type: :string
+      },
+      %{
+        description: "Data to be returned to the widget, 0-1024 bytes",
+        name: :data,
+        required: false,
+        type: :string
       }
     ],
     :boolean
@@ -4187,17 +4612,127 @@ defmodule Telegex do
       },
       %{
         description:
-          "Pass True, if only selected users can access the bot. The bot's owner can always access it.",
+          "Pass True if only selected users can access the bot. The bot's owner can always access it.",
         name: :is_access_restricted,
         required: true,
         type: :boolean
       },
       %{
         description:
-          "A JSON-serialized list of up to 10 identifiers of users who will have access to the bot in addition to its owner. Ignored if is_access_restricted is false.",
+          "A JSON-serialized list of up to 10 identifiers of users who will have access to the bot in addition to its owner. Ignored if is_access_restricted is False.",
         name: :added_user_ids,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "setMySettings",
+    "Use this method to change the settings of the bot. Settings that aren't specified remain unchanged. Returns True on success.",
+    [
+      %{
+        description: "Pass True to enable inline mode for the bot or False to disable it",
+        name: :supports_inline_queries,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "New placeholder for inline queries, which is shown in the input field after the bot's username. Pass an empty string to use the default placeholder.",
+        name: :inline_query_placeholder,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "Pass True to request the location of the user with every inline query to the bot or False to stop requesting it",
+        name: :needs_inline_query_location,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Denominator of the share of chosen inline results received by the bot; the bot receives 1 out of inline_feedback_share_denominator chosen results. Must be one of 1, 10, 100, or 1000. Pass 0 to stop receiving chosen inline results.",
+        name: :inline_feedback_share_denominator,
+        required: false,
+        type: :integer
+      },
+      %{
+        description: "Pass True to allow adding the bot to groups or False to disallow it",
+        name: :can_join_groups,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description: "Pass True to disable privacy mode for the bot or False to enable it",
+        name: :can_read_all_group_messages,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow connecting the bot to user accounts to manage them or False to disallow it",
+        name: :can_connect_to_business,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow creating other bots that will be controlled by the bot or False to disallow it",
+        name: :can_manage_bots,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow guest queries to the bot from chats it isn't a member of or False to disallow them",
+        name: :supports_guest_queries,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow assigning the bot to process join request queries or False to disallow it",
+        name: :supports_join_request_queries,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to enable forum topic mode in private chats with the bot or False to disable it",
+        name: :has_topics_enabled,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow users to create and delete topics in private chats with the bot or False to disallow it",
+        name: :allows_users_to_create_topics,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to show topics in private chats with the bot in a sidebar or False to stop showing them in a sidebar",
+        name: :has_topic_sidebar,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow the bot to communicate with other bots in groups, private chats, and through business accounts or False to disallow it",
+        name: :can_communicate_with_bots,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Mode in which the bot receives callback queries from buttons in messages sent by the bot. Must be one of “default” (the field message is always used and contains an InaccessibleMessage if the message is inaccessible to the bot), “auto” (the field inline_message_id is used instead of the field message if the message is inaccessible to the bot; the field message can still contain an inaccessible message if the message has just been deleted), or “inline” (the field inline_message_id is always used instead of the field message).",
+        name: :callback_query_mode,
+        required: false,
+        type: :string
       }
     ],
     :boolean
@@ -4223,7 +4758,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands",
+          "A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands.",
         name: :language_code,
         required: false,
         type: :string
@@ -4245,7 +4780,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands",
+          "A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands.",
         name: :language_code,
         required: false,
         type: :string
@@ -4410,14 +4945,14 @@ defmodule Telegex do
     [
       %{
         description:
-          "Unique identifier for the target private chat. If not specified, default bot's menu button will be changed",
+          "Unique identifier for the target private chat. If not specified, the bot's default menu button will be changed.",
         name: :chat_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "A JSON-serialized object for the bot's new menu button. Defaults to MenuButtonDefault",
+          "A JSON-serialized object for the bot's new menu button. Defaults to MenuButtonDefault.",
         name: :menu_button,
         required: false,
         type: Telegex.Type.MenuButton
@@ -4432,7 +4967,7 @@ defmodule Telegex do
     [
       %{
         description:
-          "Unique identifier for the target private chat. If not specified, default bot's menu button will be returned",
+          "Unique identifier for the target private chat. If not specified, the bot's default menu button will be returned.",
         name: :chat_id,
         required: false,
         type: :integer
@@ -4469,7 +5004,7 @@ defmodule Telegex do
     [
       %{
         description:
-          "Pass True to get default administrator rights of the bot in channels. Otherwise, default administrator rights of the bot for groups and supergroups will be returned.",
+          "Pass True to get the default administrator rights of the bot in channels. Otherwise, the default administrator rights of the bot for groups and supergroups will be returned.",
         name: :for_channels,
         required: false,
         type: :boolean
@@ -4498,7 +5033,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Required if user_id is not specified. Unique identifier for the chat or username of the channel (in the format @username) that will receive the gift.",
+          "Required if user_id is not specified. Unique identifier for the chat that will receive the gift or username of the channel in the format @username.",
         name: :chat_id,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -4606,6 +5141,20 @@ defmodule Telegex do
         name: :custom_description,
         required: false,
         type: :string
+      },
+      %{
+        description:
+          "Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.",
+        name: :custom_description_parse_mode,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.",
+        name: :custom_description_entities,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       }
     ],
     :boolean
@@ -4617,7 +5166,7 @@ defmodule Telegex do
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username. Channel direct messages chats can't be verified.",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username. Channel direct messages chats can't be verified.",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -4628,6 +5177,20 @@ defmodule Telegex do
         name: :custom_description,
         required: false,
         type: :string
+      },
+      %{
+        description:
+          "Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.",
+        name: :custom_description_parse_mode,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.",
+        name: :custom_description_entities,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
       }
     ],
     :boolean
@@ -4653,7 +5216,7 @@ defmodule Telegex do
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -4664,7 +5227,7 @@ defmodule Telegex do
 
   defmethod(
     "readBusinessMessage",
-    "Marks incoming message as read on behalf of a business account. Requires the can_read_messages business bot right. Returns True on success.",
+    "Marks an incoming message as read on behalf of a business account. Requires the can_read_messages business bot right. Returns True on success.",
     [
       %{
         description:
@@ -4692,7 +5255,7 @@ defmodule Telegex do
 
   defmethod(
     "deleteBusinessMessages",
-    "Delete messages on behalf of a business account. Requires the can_delete_sent_messages business bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot right to delete any message. Returns True on success.",
+    "Deletes messages on behalf of a business account. Requires the can_delete_sent_messages business bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot right to delete any message. Returns True on success.",
     [
       %{
         description:
@@ -4703,7 +5266,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "A JSON-serialized list of 1-100 identifiers of messages to delete. All messages must be from the same chat. See deleteMessage for limitations on which messages can be deleted",
+          "A JSON-serialized list of 1-100 identifiers of messages to delete. All messages must be from the same chat. See deleteMessage for limitations on which messages can be deleted.",
         name: :message_ids,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
@@ -4714,7 +5277,7 @@ defmodule Telegex do
 
   defmethod(
     "setBusinessAccountName",
-    "Changes the first and last name of a managed business account. Requires the can_change_name business bot right. Returns True on success.",
+    "Changes the first and last name of a managed business account. Requires the can_edit_name business bot right. Returns True on success.",
     [
       %{
         description: "Unique identifier of the business connection",
@@ -4740,7 +5303,7 @@ defmodule Telegex do
 
   defmethod(
     "setBusinessAccountUsername",
-    "Changes the username of a managed business account. Requires the can_change_username business bot right. Returns True on success.",
+    "Changes the username of a managed business account. Requires the can_edit_username business bot right. Returns True on success.",
     [
       %{
         description: "Unique identifier of the business connection",
@@ -4760,7 +5323,7 @@ defmodule Telegex do
 
   defmethod(
     "setBusinessAccountBio",
-    "Changes the bio of a managed business account. Requires the can_change_bio business bot right. Returns True on success.",
+    "Changes the bio of a managed business account. Requires the can_edit_bio business bot right. Returns True on success.",
     [
       %{
         description: "Unique identifier of the business connection",
@@ -4838,7 +5401,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Pass True, if a button for sending a gift to the user or by the business account must always be shown in the input field",
+          "Pass True if a button for sending a gift to the user or by the business account must always be shown in the input field",
         name: :show_gift_button,
         required: true,
         type: :boolean
@@ -4952,13 +5515,13 @@ defmodule Telegex do
       },
       %{
         description:
-          "Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results",
+          "Offset of the first entry to return as received from the previous request; use an empty string to get the first chunk of results",
         name: :offset,
         required: false,
         type: :string
       },
       %{
-        description: "The maximum number of gifts to be returned; 1-100. Defaults to 100",
+        description: "The maximum number of gifts to be returned; 1-100. Defaults to 100.",
         name: :limit,
         required: false,
         type: :integer
@@ -5026,7 +5589,7 @@ defmodule Telegex do
         type: :string
       },
       %{
-        description: "The maximum number of gifts to be returned; 1-100. Defaults to 100",
+        description: "The maximum number of gifts to be returned; 1-100. Defaults to 100.",
         name: :limit,
         required: false,
         type: :integer
@@ -5109,13 +5672,20 @@ defmodule Telegex do
         type: :string
       },
       %{
-        description: "The maximum number of gifts to be returned; 1-100. Defaults to 100",
+        description: "The maximum number of gifts to be returned; 1-100. Defaults to 100.",
         name: :limit,
         required: false,
         type: :integer
       }
     ],
     Telegex.Type.OwnedGifts
+  )
+
+  defmethod(
+    "getUniqueGift",
+    "Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.",
+    [%{description: "Unique name of the gift", name: :name, required: true, type: :string}],
+    Telegex.Type.UniqueGift
   )
 
   defmethod(
@@ -5165,7 +5735,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "The amount of Telegram Stars that will be paid for the upgrade from the business account balance. If gift.prepaid_upgrade_star_count > 0, then pass 0, otherwise, the can_transfer_stars business bot right is required and gift.upgrade_star_count must be passed.",
+          "The amount of Telegram Stars that will be paid for the upgrade from the business account balance. If gift.prepaid_upgrade_star_count > 0, then pass 0; otherwise, the can_transfer_stars business bot right is required and gift.upgrade_star_count must be passed.",
         name: :star_count,
         required: false,
         type: :integer
@@ -5176,7 +5746,7 @@ defmodule Telegex do
 
   defmethod(
     "transferGift",
-    "Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right. Requires can_transfer_stars business bot right if the transfer is paid. Returns True on success.",
+    "Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right. Requires the can_transfer_stars business bot right if the transfer is paid. Returns True on success.",
     [
       %{
         description: "Unique identifier of the business connection",
@@ -5185,14 +5755,14 @@ defmodule Telegex do
         type: :string
       },
       %{
-        description: "Unique identifier of the regular gift that should be transferred",
+        description: "Unique identifier of the unique gift that should be transferred",
         name: :owned_gift_id,
         required: true,
         type: :string
       },
       %{
         description:
-          "Unique identifier of the chat which will own the gift. The chat must be active in the last 24 hours.",
+          "Unique identifier of the chat which will own the gift. The chat must have been active in the last 24 hours.",
         name: :new_owner_chat_id,
         required: true,
         type: :integer
@@ -5203,6 +5773,26 @@ defmodule Telegex do
         name: :star_count,
         required: false,
         type: :integer
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "deleteBusinessAccountGift",
+    "Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited (the field total_count of the Gift is omitted) and wasn't refunded. Returns True on success.",
+    [
+      %{
+        description: "Unique identifier of the business connection",
+        name: :business_connection_id,
+        required: true,
+        type: :string
+      },
+      %{
+        description: "Unique identifier of the regular gift that should be deleted",
+        name: :owned_gift_id,
+        required: true,
+        type: :string
       }
     ],
     :boolean
@@ -5469,7 +6059,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "A JSON-serialized object describing the button to be saved. The button must be of the type request_users, request_chat, or request_managed_bot",
+          "A JSON-serialized object describing the button to be saved. The button must be of the type request_users, request_chat, or request_managed_bot.",
         name: :button,
         required: true,
         type: Telegex.Type.KeyboardButton
@@ -5480,7 +6070,7 @@ defmodule Telegex do
 
   defmethod(
     "editMessageText",
-    "Use this method to edit text and game messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
+    "Use this method to edit text, rich and game messages. On success, if the edited message is not an inline message, the edited Message is returned; otherwise, True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
     [
       %{
         description:
@@ -5491,29 +6081,30 @@ defmodule Telegex do
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username.",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username.",
         name: :chat_id,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the message to edit",
+          "Required if inline_message_id is not specified. Identifier of the message to edit.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
       },
       %{
-        description: "New text of the message, 1-4096 characters after entities parsing",
+        description:
+          "New text of the message, 1-4096 characters after entity parsing; required if rich_message isn't specified",
         name: :text,
-        required: true,
+        required: false,
         type: :string
       },
       %{
@@ -5537,7 +6128,14 @@ defmodule Telegex do
         type: Telegex.Type.LinkPreviewOptions
       },
       %{
-        description: "A JSON-serialized object for an inline keyboard.",
+        description:
+          "New rich content of the message; required if text isn't specified. Direct upload of new files and explicit upload of files by a URL aren't supported when an inline message is edited.",
+        name: :rich_message,
+        required: false,
+        type: Telegex.Type.InputRichMessage
+      },
+      %{
+        description: "A JSON-serialized object for an inline keyboard",
         name: :reply_markup,
         required: false,
         type: Telegex.Type.InlineKeyboardMarkup
@@ -5548,7 +6146,7 @@ defmodule Telegex do
 
   defmethod(
     "editMessageCaption",
-    "Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
+    "Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited Message is returned; otherwise, True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
     [
       %{
         description:
@@ -5559,21 +6157,21 @@ defmodule Telegex do
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username.",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username.",
         name: :chat_id,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the message to edit",
+          "Required if inline_message_id is not specified. Identifier of the message to edit.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
@@ -5600,13 +6198,13 @@ defmodule Telegex do
       },
       %{
         description:
-          "Pass True, if the caption must be shown above the message media. Supported only for animation, photo and video messages.",
+          "Pass True if the caption must be shown above the message media. Supported only for animation, live photo, paid media, photo, video and widget messages.",
         name: :show_caption_above_media,
         required: false,
         type: :boolean
       },
       %{
-        description: "A JSON-serialized object for an inline keyboard.",
+        description: "A JSON-serialized object for an inline keyboard",
         name: :reply_markup,
         required: false,
         type: Telegex.Type.InlineKeyboardMarkup
@@ -5617,7 +6215,7 @@ defmodule Telegex do
 
   defmethod(
     "editMessageMedia",
-    "Use this method to edit animation, audio, document, live photo, photo, or video messages, or to add media to text messages. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
+    "Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited Message is returned; otherwise, True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
     [
       %{
         description:
@@ -5628,33 +6226,33 @@ defmodule Telegex do
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username.",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username.",
         name: :chat_id,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the message to edit",
+          "Required if inline_message_id is not specified. Identifier of the message to edit.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
       },
       %{
-        description: "A JSON-serialized object for a new media content of the message",
+        description: "A JSON-serialized object for the new media content of the message",
         name: :media,
         required: true,
         type: Telegex.Type.InputMedia
       },
       %{
-        description: "A JSON-serialized object for a new inline keyboard.",
+        description: "A JSON-serialized object for a new inline keyboard",
         name: :reply_markup,
         required: false,
         type: Telegex.Type.InlineKeyboardMarkup
@@ -5665,7 +6263,7 @@ defmodule Telegex do
 
   defmethod(
     "editMessageLiveLocation",
-    "Use this method to edit live location messages. A location can be edited until its live_period expires or editing is explicitly disabled by a call to stopMessageLiveLocation. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned.",
+    "Use this method to edit live location messages. A location can be edited until its live_period expires or editing is explicitly disabled by a call to stopMessageLiveLocation. On success, if the edited message is not an inline message, the edited Message is returned; otherwise, True is returned.",
     [
       %{
         description:
@@ -5676,21 +6274,21 @@ defmodule Telegex do
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username.",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username.",
         name: :chat_id,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the message to edit",
+          "Required if inline_message_id is not specified. Identifier of the message to edit.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
@@ -5699,7 +6297,7 @@ defmodule Telegex do
       %{description: "Longitude of new location", name: :longitude, required: true, type: :float},
       %{
         description:
-          "New period in seconds during which the location can be updated, starting from the message send date. If 0x7FFFFFFF is specified, then the location can be updated forever. Otherwise, the new value must not exceed the current live_period by more than a day, and the live location expiration date must remain within the next 90 days. If not specified, then live_period remains unchanged",
+          "New period in seconds during which the location can be updated, starting from the message send date. If 0x7FFFFFFF is specified, then the location can be updated forever. Otherwise, the new value must not exceed the current live_period by more than a day, and the live location expiration date must remain within the next 90 days. If not specified, then live_period remains unchanged.",
         name: :live_period,
         required: false,
         type: :integer
@@ -5725,7 +6323,7 @@ defmodule Telegex do
         type: :integer
       },
       %{
-        description: "A JSON-serialized object for a new inline keyboard.",
+        description: "A JSON-serialized object for a new inline keyboard",
         name: :reply_markup,
         required: false,
         type: Telegex.Type.InlineKeyboardMarkup
@@ -5736,7 +6334,7 @@ defmodule Telegex do
 
   defmethod(
     "stopMessageLiveLocation",
-    "Use this method to stop updating a live location message before live_period expires. On success, if the message is not an inline message, the edited Message is returned, otherwise True is returned.",
+    "Use this method to stop updating a live location message before live_period expires. On success, if the message is not an inline message, the edited Message is returned; otherwise, True is returned.",
     [
       %{
         description:
@@ -5747,27 +6345,27 @@ defmodule Telegex do
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username.",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username.",
         name: :chat_id,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the message with live location to stop",
+          "Required if inline_message_id is not specified. Identifier of the message with live location to stop.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
       },
       %{
-        description: "A JSON-serialized object for a new inline keyboard.",
+        description: "A JSON-serialized object for a new inline keyboard",
         name: :reply_markup,
         required: false,
         type: Telegex.Type.InlineKeyboardMarkup
@@ -5782,7 +6380,7 @@ defmodule Telegex do
     [
       %{
         description:
-          "Unique identifier of the business connection on behalf of which the message will be sent",
+          "Unique identifier of the business connection on behalf of which the message to be edited was sent",
         name: :business_connection_id,
         required: true,
         type: :string
@@ -5817,8 +6415,79 @@ defmodule Telegex do
   )
 
   defmethod(
+    "editMessageWidgetData",
+    "Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, True is returned.",
+    [
+      %{
+        description:
+          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target supergroup in the format @username.",
+        name: :chat_id,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description:
+          "Required if inline_message_id is not specified. Identifier of the message with the widget.",
+        name: :message_id,
+        required: false,
+        type: :integer
+      },
+      %{
+        description:
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
+        name: :inline_message_id,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data. If omitted, then the public data isn't changed.",
+        name: :public_data,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "New data of the widget, which is specific to the message, 0-1024 bytes; pass an empty string to remove the data. If omitted, then the data isn't changed.",
+        name: :chat_data,
+        required: false,
+        type: :string
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "editSharedWidgetData",
+    "Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, True is returned.",
+    [
+      %{
+        description: "Unique identifier of the shared widget",
+        name: :widget_id,
+        required: true,
+        type: :string
+      },
+      %{
+        description:
+          "New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data",
+        name: :public_data,
+        required: true,
+        type: :string
+      },
+      %{
+        description:
+          "The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600. If omitted, then the current value is kept, which is 30 by default.",
+        name: :cache_time,
+        required: false,
+        type: :integer
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
     "editMessageReplyMarkup",
-    "Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
+    "Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited Message is returned; otherwise, True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.",
     [
       %{
         description:
@@ -5829,27 +6498,27 @@ defmodule Telegex do
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username.",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username.",
         name: :chat_id,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the message to edit",
+          "Required if inline_message_id is not specified. Identifier of the message to edit.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
       },
       %{
-        description: "A JSON-serialized object for an inline keyboard.",
+        description: "A JSON-serialized object for an inline keyboard",
         name: :reply_markup,
         required: false,
         type: Telegex.Type.InlineKeyboardMarkup
@@ -5871,7 +6540,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -5883,13 +6552,211 @@ defmodule Telegex do
         type: :integer
       },
       %{
-        description: "A JSON-serialized object for a new message inline keyboard.",
+        description: "A JSON-serialized object for a new message inline keyboard",
         name: :reply_markup,
         required: false,
         type: Telegex.Type.InlineKeyboardMarkup
       }
     ],
     Telegex.Type.Poll
+  )
+
+  defmethod(
+    "editEphemeralMessageText",
+    "Use this method to edit an ephemeral text or rich message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.",
+    [
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
+        name: :chat_id,
+        required: true,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description: "Identifier of the user who received the message",
+        name: :receiver_user_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "Identifier of the ephemeral message to edit",
+        name: :ephemeral_message_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description:
+          "New text of the message, 1-4096 characters after entity parsing; required if rich_message isn't specified",
+        name: :text,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "Mode for parsing entities in the message text. See formatting options for more details.",
+        name: :parse_mode,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "A JSON-serialized list of special entities that appear in message text, which can be specified instead of parse_mode",
+        name: :entities,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
+        description: "New rich content of the message; required if text isn't specified",
+        name: :rich_message,
+        required: false,
+        type: Telegex.Type.InputRichMessage
+      },
+      %{
+        description: "Link preview generation options for the message",
+        name: :link_preview_options,
+        required: false,
+        type: Telegex.Type.LinkPreviewOptions
+      },
+      %{
+        description: "A JSON-serialized object for an inline keyboard",
+        name: :reply_markup,
+        required: false,
+        type: Telegex.Type.InlineKeyboardMarkup
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "editEphemeralMessageMedia",
+    "Use this method to edit the media of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.",
+    [
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
+        name: :chat_id,
+        required: true,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description: "Identifier of the user who received the message",
+        name: :receiver_user_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "Identifier of the ephemeral message to edit",
+        name: :ephemeral_message_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "A JSON-serialized object for the new media content of the message",
+        name: :media,
+        required: true,
+        type: Telegex.Type.InputMedia
+      },
+      %{
+        description: "A JSON-serialized object for an inline keyboard",
+        name: :reply_markup,
+        required: false,
+        type: Telegex.Type.InlineKeyboardMarkup
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "editEphemeralMessageCaption",
+    "Use this method to edit the caption of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.",
+    [
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
+        name: :chat_id,
+        required: true,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description: "Identifier of the user who received the message",
+        name: :receiver_user_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "Identifier of the ephemeral message to edit",
+        name: :ephemeral_message_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "New caption of the message, 0-1024 characters after entities parsing",
+        name: :caption,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "Mode for parsing entities in the message caption. See formatting options for more details.",
+        name: :parse_mode,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode",
+        name: :caption_entities,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.MessageEntity}
+      },
+      %{
+        description:
+          "Pass True if the caption must be shown above the message media. Supported only for animation, live photo, photo and video messages.",
+        name: :show_caption_above_media,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description: "A JSON-serialized object for an inline keyboard",
+        name: :reply_markup,
+        required: false,
+        type: Telegex.Type.InlineKeyboardMarkup
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "editEphemeralMessageReplyMarkup",
+    "Use this method to edit only the reply markup of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.",
+    [
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
+        name: :chat_id,
+        required: true,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description: "Identifier of the user who received the message",
+        name: :receiver_user_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "Identifier of the ephemeral message to edit",
+        name: :ephemeral_message_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "A JSON-serialized object for an inline keyboard",
+        name: :reply_markup,
+        required: false,
+        type: Telegex.Type.InlineKeyboardMarkup
+      }
+    ],
+    :boolean
   )
 
   defmethod(
@@ -5910,7 +6777,7 @@ defmodule Telegex do
       },
       %{
         description:
-          "Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future",
+          "Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must not be more than 2678400 seconds (30 days) in the future.",
         name: :send_date,
         required: false,
         type: :integer
@@ -5947,21 +6814,11 @@ defmodule Telegex do
 
   defmethod(
     "deleteMessage",
-    "Use this method to delete a message, including service messages, with the following limitations:
-- A message can only be deleted if it was sent less than 48 hours ago.
-- Service messages about a supergroup, channel, or forum topic creation can't be deleted.
-- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
-- Bots can delete outgoing messages in private chats, groups, and supergroups.
-- Bots can delete incoming messages in private chats.
-- Bots granted can_post_messages permissions can delete outgoing messages in channels.
-- If the bot is an administrator of a group, it can delete any message there.
-- If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
-- If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
-Returns True on success.",
+    "Use this method to delete a message, including service messages, with the following limitations:\n- A message can only be deleted if it was sent less than 48 hours ago.\n- Service messages about a supergroup, channel, or forum topic creation can't be deleted.\n- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.\n- Bots can delete outgoing messages in private chats, groups, and supergroups.\n- Bots can delete incoming messages in private chats.\n- Bots granted can_post_messages permissions can delete outgoing messages in channels.\n- If the bot is an administrator of a group, it can delete any message there.\n- If the bot has the can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.\n- If the bot has the can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.\nReturns True on success.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -5982,17 +6839,44 @@ Returns True on success.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
         description:
-          "A JSON-serialized list of 1-100 identifiers of messages to delete. See deleteMessage for limitations on which messages can be deleted",
+          "A JSON-serialized list of 1-100 identifiers of messages to delete. See deleteMessage for limitations on which messages can be deleted.",
         name: :message_ids,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
+      }
+    ],
+    :boolean
+  )
+
+  defmethod(
+    "deleteEphemeralMessage",
+    "Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will receive the message deletion event, especially if they are offline. Returns True on success.",
+    [
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
+        name: :chat_id,
+        required: true,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description: "Identifier of the user who received the message",
+        name: :receiver_user_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "Identifier of the ephemeral message to delete",
+        name: :ephemeral_message_id,
+        required: true,
+        type: :integer
       }
     ],
     :boolean
@@ -6004,7 +6888,7 @@ Returns True on success.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target supergroup (in the format @username)",
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -6039,7 +6923,7 @@ Returns True on success.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target supergroup (in the format @username)",
+          "Unique identifier for the target chat or username of the target supergroup in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -6075,9 +6959,9 @@ Returns True on success.",
       },
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
         name: :chat_id,
-        required: true,
+        required: false,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
       },
       %{
@@ -6093,6 +6977,13 @@ Returns True on success.",
         name: :direct_messages_topic_id,
         required: false,
         type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
       },
       %{
         description:
@@ -6152,7 +7043,7 @@ Returns True on success.",
       },
       %{
         description:
-          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user",
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
         name: :reply_markup,
         required: false,
         type: %{
@@ -6382,7 +7273,7 @@ Returns True on success.",
       },
       %{
         description:
-          "A JSON-serialized list of 0-20 search keywords for the sticker with total length of up to 64 characters",
+          "A JSON-serialized list of 0-20 search keywords for the sticker with a total length of up to 64 characters",
         name: :keywords,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :string}
@@ -6466,7 +7357,7 @@ Returns True on success.",
       %{description: "Sticker set name", name: :name, required: true, type: :string},
       %{
         description:
-          "Custom emoji identifier of a sticker from the sticker set; pass an empty string to drop the thumbnail and use the first sticker as the thumbnail.",
+          "Custom emoji identifier of a sticker from the sticker set; pass an empty string to drop the thumbnail and use the first sticker as the thumbnail",
         name: :custom_emoji_id,
         required: false,
         type: :string
@@ -6484,8 +7375,7 @@ Returns True on success.",
 
   defmethod(
     "answerInlineQuery",
-    "Use this method to send answers to an inline query. On success, True is returned.
-No more than 50 results per query are allowed.",
+    "Use this method to send answers to an inline query. On success, True is returned.\nNo more than 50 results per query are allowed.",
     [
       %{
         description: "Unique identifier for the answered query",
@@ -6494,7 +7384,7 @@ No more than 50 results per query are allowed.",
         type: :string
       },
       %{
-        description: "A JSON-serialized array of results for the inline query",
+        description: "A JSON-serialized Array of results for the inline query",
         name: :results,
         required: true,
         type: %{
@@ -6540,7 +7430,7 @@ No more than 50 results per query are allowed.",
     [
       %{
         description:
-          "Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username",
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username",
         name: :chat_id,
         required: true,
         type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
@@ -6573,7 +7463,7 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use it for your internal processes.",
+          "Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.",
         name: :payload,
         required: true,
         type: :string
@@ -6601,28 +7491,28 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.",
+          "The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.",
         name: :max_tip_amount,
         required: false,
         type: :integer
       },
       %{
         description:
-          "A JSON-serialized array of suggested amounts of tips in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed max_tip_amount.",
+          "A JSON-serialized Array of suggested amounts of tips in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed max_tip_amount.",
         name: :suggested_tip_amounts,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
       },
       %{
         description:
-          "Unique deep-linking parameter. If left empty, forwarded copies of the sent message will have a Pay button, allowing multiple users to pay directly from the forwarded message, using the same invoice. If non-empty, forwarded copies of the sent message will have a URL button with a deep link to the bot (instead of a Pay button), with the value used as the start parameter",
+          "Unique deep-linking parameter. If left empty, forwarded copies of the sent message will have a Pay button, allowing multiple users to pay directly from the forwarded message, using the same invoice. If non-empty, forwarded copies of the sent message will have a URL button with a deep link to the bot (instead of a Pay button), with the value used as the start parameter.",
         name: :start_parameter,
         required: false,
         type: :string
       },
       %{
         description:
-          "JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of required fields should be provided by the payment provider.",
+          "JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of the required fields should be provided by the payment provider.",
         name: :provider_data,
         required: false,
         type: :string
@@ -6762,7 +7652,7 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use it for your internal processes.",
+          "Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.",
         name: :payload,
         required: true,
         type: :string
@@ -6790,28 +7680,28 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "The number of seconds the subscription will be active for before the next payment. The currency must be set to “XTR” (Telegram Stars) if the parameter is used. Currently, it must always be 2592000 (30 days) if specified. Any number of subscriptions can be active for a given bot at the same time, including multiple concurrent subscriptions from the same user. Subscription price must no exceed 10000 Telegram Stars.",
+          "The number of seconds the subscription will be active for before the next payment. The currency must be set to “XTR” (Telegram Stars) if the parameter is used. Currently, it must always be 2592000 (30 days) if specified. Any number of subscriptions can be active for a given bot at the same time, including multiple concurrent subscriptions from the same user. Subscription price must not exceed 10000 Telegram Stars.",
         name: :subscription_period,
         required: false,
         type: :integer
       },
       %{
         description:
-          "The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.",
+          "The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.",
         name: :max_tip_amount,
         required: false,
         type: :integer
       },
       %{
         description:
-          "A JSON-serialized array of suggested amounts of tips in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed max_tip_amount.",
+          "A JSON-serialized Array of suggested amounts of tips in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed max_tip_amount.",
         name: :suggested_tip_amounts,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: :integer}
       },
       %{
         description:
-          "JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of required fields should be provided by the payment provider.",
+          "JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of the required fields should be provided by the payment provider.",
         name: :provider_data,
         required: false,
         type: :string
@@ -6898,14 +7788,14 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "Required if ok is True. A JSON-serialized array of available shipping options.",
+          "Required if ok is True. A JSON-serialized Array of available shipping options.",
         name: :shipping_options,
         required: false,
         type: %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.ShippingOption}
       },
       %{
         description:
-          "Required if ok is False. Error message in human readable form that explains why it is impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram will display this message to the user.",
+          "Required if ok is False. Error message in human-readable form that explains why it is impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram will display this message to the user.",
         name: :error_message,
         required: false,
         type: :string
@@ -6933,7 +7823,7 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "Required if ok is False. Error message in human readable form that explains the reason for failure to proceed with the checkout (e.g. \"Sorry, somebody just bought the last of our amazing black T-shirts while you were busy filling out your payment details. Please choose a different color or garment!\"). Telegram will display this message to the user.",
+          "Required if ok is False. Error message in human-readable form that explains the reason for failure to proceed with the checkout (e.g. \"Sorry, somebody just bought the last of our amazing black T-shirts while you were busy filling out your payment details. Please choose a different color or garment!\"). Telegram will display this message to the user.",
         name: :error_message,
         required: false,
         type: :string
@@ -7019,11 +7909,11 @@ No more than 50 results per query are allowed.",
 
   defmethod(
     "setPassportDataErrors",
-    "Informs a user that some of the Telegram Passport elements they provided contains errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns True on success.",
+    "Informs a user that some of the Telegram Passport elements they provided contain errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns True on success.",
     [
       %{description: "User identifier", name: :user_id, required: true, type: :integer},
       %{
-        description: "A JSON-serialized array describing the errors",
+        description: "A JSON-serialized Array describing the errors",
         name: :errors,
         required: true,
         type: %{
@@ -7113,7 +8003,7 @@ No more than 50 results per query are allowed.",
 
   defmethod(
     "setGameScore",
-    "Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the Message is returned, otherwise True is returned. Returns an error, if the new score is not greater than the user's current score in the chat and force is False.",
+    "Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the Message is returned; otherwise, True is returned. Returns an error if the new score is not greater than the user's current score in the chat and force is False.",
     [
       %{description: "User identifier", name: :user_id, required: true, type: :integer},
       %{
@@ -7124,7 +8014,7 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "Pass True if the high score is allowed to decrease. This can be useful when fixing mistakes or banning cheaters",
+          "Pass True if the high score is allowed to decrease. This can be useful when fixing mistakes or banning cheaters.",
         name: :force,
         required: false,
         type: :boolean
@@ -7138,21 +8028,21 @@ No more than 50 results per query are allowed.",
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat.",
         name: :chat_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the sent message",
+          "Required if inline_message_id is not specified. Identifier of the sent message.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
@@ -7168,26 +8058,178 @@ No more than 50 results per query are allowed.",
       %{description: "Target user id", name: :user_id, required: true, type: :integer},
       %{
         description:
-          "Required if inline_message_id is not specified. Unique identifier for the target chat",
+          "Required if inline_message_id is not specified. Unique identifier for the target chat.",
         name: :chat_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if inline_message_id is not specified. Identifier of the sent message",
+          "Required if inline_message_id is not specified. Identifier of the sent message.",
         name: :message_id,
         required: false,
         type: :integer
       },
       %{
         description:
-          "Required if chat_id and message_id are not specified. Identifier of the inline message",
+          "Required if chat_id and message_id are not specified. Identifier of the inline message.",
         name: :inline_message_id,
         required: false,
         type: :string
       }
     ],
     %{__struct__: Telegex.TypeDefiner.ArrayType, elem_type: Telegex.Type.GameHighScore}
+  )
+
+  defmethod(
+    "sendRichMessage",
+    "Use this method to send rich messages. If the message contains a block with a media element, then the bot must have the right to send the media to the chat. On success, the sent Message is returned.",
+    [
+      %{
+        description:
+          "Unique identifier of the business connection on behalf of which the message will be sent. The bot can send rich messages on behalf of a business account only if the corresponding user can send rich messages.",
+        name: :business_connection_id,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query",
+        name: :chat_id,
+        required: false,
+        type: %{__struct__: Telegex.TypeDefiner.UnionType, types: [:integer, :string]}
+      },
+      %{
+        description:
+          "Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only",
+        name: :message_thread_id,
+        required: false,
+        type: :integer
+      },
+      %{
+        description:
+          "Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat",
+        name: :direct_messages_topic_id,
+        required: false,
+        type: :integer
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the ephemeral message to send",
+        name: :ephemeral_message_parameters,
+        required: false,
+        type: Telegex.Type.EphemeralMessageParameters
+      },
+      %{
+        description: "The message to be sent",
+        name: :rich_message,
+        required: true,
+        type: Telegex.Type.InputRichMessage
+      },
+      %{
+        description:
+          "Sends the message silently. Users will receive a notification with no sound.",
+        name: :disable_notification,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description: "Protects the contents of the sent message from forwarding and saving",
+        name: :protect_content,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.",
+        name: :allow_paid_broadcast,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Unique identifier of the message effect to be added to the message; for private chats only",
+        name: :message_effect_id,
+        required: false,
+        type: :string
+      },
+      %{
+        description:
+          "A JSON-serialized object containing the parameters of the suggested post to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then that suggested post is automatically declined.",
+        name: :suggested_post_parameters,
+        required: false,
+        type: Telegex.Type.SuggestedPostParameters
+      },
+      %{
+        description: "Description of the message to reply to",
+        name: :reply_parameters,
+        required: false,
+        type: Telegex.Type.ReplyParameters
+      },
+      %{
+        description:
+          "Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.",
+        name: :reply_markup,
+        required: false,
+        type: %{
+          __struct__: Telegex.TypeDefiner.UnionType,
+          types: [
+            Telegex.Type.InlineKeyboardMarkup,
+            Telegex.Type.ReplyKeyboardMarkup,
+            Telegex.Type.ReplyKeyboardRemove,
+            Telegex.Type.ForceReply
+          ]
+        }
+      }
+    ],
+    Telegex.Type.Message
+  )
+
+  defmethod(
+    "sendRichMessageDraft",
+    "Use this method to stream a partial rich message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you must call sendRichMessage with the complete message to persist it in the user's chat. Returns True on success.",
+    [
+      %{
+        description: "Unique identifier for the target private chat",
+        name: :chat_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description: "Unique identifier for the target message thread",
+        name: :message_thread_id,
+        required: false,
+        type: :integer
+      },
+      %{
+        description:
+          "Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated. Otherwise, the draft is replaced without animation.",
+        name: :draft_id,
+        required: true,
+        type: :integer
+      },
+      %{
+        description:
+          "The partial message to be streamed. Direct upload of new files and explicit upload of files by a URL aren't supported.",
+        name: :rich_message,
+        required: true,
+        type: Telegex.Type.InputRichMessage
+      },
+      %{
+        description:
+          "Pass True to show the user a button to stop further drafts. The bot will receive an Update “stopped_message_generation” if the user presses the button.",
+        name: :can_stop,
+        required: false,
+        type: :boolean
+      },
+      %{
+        description:
+          "Pass True to keep the draft in the chat when the button is pressed. The draft will still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot should send it as a new message.",
+        name: :keep_on_stop,
+        required: false,
+        type: :boolean
+      }
+    ],
+    :boolean
   )
 end
