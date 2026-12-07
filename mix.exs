@@ -61,7 +61,7 @@ defmodule Telegex.MixProject do
       {:dialyxir, "~> 1.4", only: [:dev], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
-      {:httpoison, "~> 2.2", optional: true, only: [:dev, :test]},
+      {:httpoison, "~> 3.0", optional: true, only: [:dev, :test]},
       {:finch, "~> 0.25.0", optional: true, only: [:dev, :test]},
       {:multipart, "~> 0.6.1", optional: true, only: [:dev, :test]},
       {:plug, "~> 1.16", optional: true, only: [:dev, :test]},
