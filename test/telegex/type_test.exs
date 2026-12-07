@@ -21,4 +21,12 @@ defmodule Telegex.TypeTest do
     assert Telegex.Type.PaidMediaLivePhoto.__meta__() == :type
     assert Telegex.Type.PollMedia.__meta__() == :type
   end
+
+  test "rich-message definitions are generated from their own section" do
+    assert Telegex.Type.InputRichMessage.__meta__() == :type
+    assert Telegex.Type.RichMessage.__meta__() == :type
+    assert Telegex.Type.RichBlock.__meta__() == :union
+    assert Code.ensure_loaded?(Telegex)
+    assert function_exported?(Telegex, :send_rich_message, 2)
+  end
 end
