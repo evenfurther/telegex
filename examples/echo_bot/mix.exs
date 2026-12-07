@@ -28,7 +28,7 @@ defmodule EchoBot.MixProject do
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:telegex, path: "../../"},
       {:finch, "~> 0.19.0"},
-      {:multipart, "~> 0.4.0"},
+      {:multipart, "~> 0.6.1"},
       {:plug, "~> 1.16"},
       {:plug_cowboy, "~> 2.7"},
       {:bandit, "~> 1.5"},
