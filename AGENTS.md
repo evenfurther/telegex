@@ -51,7 +51,7 @@ parse them into JSON, regenerate both modules and format the output.
 
 ## Pull requests and CI
 
-Target `main`. The merge queue requires the OTP 26, 27 and 28 test jobs.
+Target `main`. The merge queue requires the OTP 27 and 28 test jobs.
 Keep required workflows runnable on both `pull_request` and `merge_group`
 without credentials. For workflow changes, keep third-party actions pinned to
 full commit SHAs and check zizmor; Renovate maintains the pins.
