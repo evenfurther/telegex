@@ -8,7 +8,7 @@ defmodule Telegex.MixProject do
     [
       app: :telegex,
       version: @version,
-      elixir: "~> 1.16",
+      elixir: "~> 1.17",
       start_permanent: Mix.env() == :prod,
       dialyzer: dialyzer(),
       aliases: aliases(),

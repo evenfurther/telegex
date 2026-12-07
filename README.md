@@ -1,6 +1,7 @@
 # Telegex
 
-[![.github/workflows/otp-26.yml](https://github.com/evenfurther/telegex/actions/workflows/otp-26.yml/badge.svg?branch=main)](https://github.com/evenfurther/telegex/actions/workflows/otp-26.yml)
+Requires Elixir 1.17 or newer and Erlang/OTP 27 or newer.
+
 [![.github/workflows/otp-27.yml](https://github.com/evenfurther/telegex/actions/workflows/otp-27.yml/badge.svg?branch=main)](https://github.com/evenfurther/telegex/actions/workflows/otp-27.yml)
 [![Module Version](https://img.shields.io/hexpm/v/telegex.svg)](https://hex.pm/packages/telegex)
 [![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/telegex/)
