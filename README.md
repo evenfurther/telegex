@@ -1,11 +1,11 @@
 # Telegex
 
-[![.github/workflows/otp-26.yml](https://github.com/telegex/telegex/actions/workflows/otp-26.yml/badge.svg?branch=master)](https://github.com/telegex/telegex/actions/workflows/otp-26.yml)
-[![.github/workflows/otp-27.yml](https://github.com/telegex/telegex/actions/workflows/otp-27.yml/badge.svg?branch=master)](https://github.com/telegex/telegex/actions/workflows/otp-27.yml)
+[![.github/workflows/otp-26.yml](https://github.com/evenfurther/telegex/actions/workflows/otp-26.yml/badge.svg?branch=main)](https://github.com/evenfurther/telegex/actions/workflows/otp-26.yml)
+[![.github/workflows/otp-27.yml](https://github.com/evenfurther/telegex/actions/workflows/otp-27.yml/badge.svg?branch=main)](https://github.com/evenfurther/telegex/actions/workflows/otp-27.yml)
 [![Module Version](https://img.shields.io/hexpm/v/telegex.svg)](https://hex.pm/packages/telegex)
 [![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/telegex/)
 [![Total Download](https://img.shields.io/hexpm/dt/telegex.svg)](https://hex.pm/packages/telegex)
-[![Last Updated](https://img.shields.io/github/last-commit/telegex/telegex.svg)](https://github.com/telegex/telegex/commits/master)
+[![Last Updated](https://img.shields.io/github/last-commit/evenfurther/telegex.svg)](https://github.com/evenfurther/telegex/commits/main)
 
 A new Telegram bot framework, which is also a perfect Bot API client library.
 

@@ -7,10 +7,10 @@ name: elixir-1.17-otp-27-ci
 
 on:
   push:
-    branches: ["master"]
+    branches: ["main", "master"]
   merge_group:
   pull_request:
-    branches: ["master"]
+    branches: ["main", "master"]
 
 permissions:
   contents: read
