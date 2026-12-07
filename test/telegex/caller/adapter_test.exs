@@ -1,5 +1,6 @@
 defmodule Telegex.Caller.AdapterTest do
   use ExUnit.Case
+  @moduletag :telegram_live
 
   import Telegex.Caller
 
