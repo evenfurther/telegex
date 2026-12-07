@@ -379,13 +379,15 @@ if Mix.env() in [:dev, :test] do
       :ok
     end
 
-    @fixed_tvalue_re [
-      # 匹配 `ChatMember` 的 `status` 字段
-      ~r/, always “([^”]+)”$/,
-      # 匹配 `BotCommandScope`,`MenuButton`,`InputMedia`,`InlineQueryResult` 的 `type` 字段
-      # 匹配 `PassportElementErrorDataField` 的 `source` 字段
-      ~r/must be (\S+)$/
-    ]
+    defp fixed_tvalue_re do
+      [
+        # 匹配 `ChatMember` 的 `status` 字段
+        ~r/, always “([^”]+)”$/,
+        # 匹配 `BotCommandScope`,`MenuButton`,`InputMedia`,`InlineQueryResult` 的 `type` 字段
+        # 匹配 `PassportElementErrorDataField` 的 `source` 字段
+        ~r/must be (\S+)$/
+      ]
+    end
 
     defp parse_type(section, doc_nodes) do
       nodes = Enum.slice(doc_nodes, section.node_beginning..section.node_end)
@@ -429,7 +431,7 @@ if Mix.env() in [:dev, :test] do
     end
 
     defp parse_fixed_value(description, i \\ 0) do
-      re = Enum.at(@fixed_tvalue_re, i)
+      re = Enum.at(fixed_tvalue_re(), i)
 
       if is_nil(re) do
         nil
@@ -516,28 +518,30 @@ if Mix.env() in [:dev, :test] do
       Enum.map(tr_nodes, tr_parse_run)
     end
 
-    @result_type_re_list [
-      ~r/Returns an (Array of \S+) objects/,
-      ~r/On success, a (\S+) object is returned/,
-      ~r/([Aa]rray of \S+) .+is returned/,
-      ~r/ (\S+) is returned/,
-      ~r/of a (\S+) object.$/,
-      ~r/Returns (\S+) on success/,
-      # Match "Returns a TYPE object" at the end of description before other patterns
-      ~r/Returns a (\S+) object\.$/,
-      ~r/Returns the (\S+) of/,
-      ~r/Returns.+as (\S+) object/,
-      ~r/Returns.+as a (\S+) object/,
-      ~r/Returns.+as (\S+) on success/,
-      ~r/Returns a (\S+) object/,
-      ~r/returns a (\S+) object/,
-      # 此正则用于匹配 `editMessageText` 等更新消息相关的方法普遍存在的两个可能返回值
-      ~r/\S+(\S) is returned/,
-      ~r/Returns.+ (\S+) on success/
-    ]
+    defp result_type_re_list do
+      [
+        ~r/Returns an (Array of \S+) objects/,
+        ~r/On success, a (\S+) object is returned/,
+        ~r/([Aa]rray of \S+) .+is returned/,
+        ~r/ (\S+) is returned/,
+        ~r/of a (\S+) object.$/,
+        ~r/Returns (\S+) on success/,
+        # Match "Returns a TYPE object" at the end of description before other patterns
+        ~r/Returns a (\S+) object\.$/,
+        ~r/Returns the (\S+) of/,
+        ~r/Returns.+as (\S+) object/,
+        ~r/Returns.+as a (\S+) object/,
+        ~r/Returns.+as (\S+) on success/,
+        ~r/Returns a (\S+) object/,
+        ~r/returns a (\S+) object/,
+        # 此正则用于匹配 `editMessageText` 等更新消息相关的方法普遍存在的两个可能返回值
+        ~r/\S+(\S) is returned/,
+        ~r/Returns.+ (\S+) on success/
+      ]
+    end
 
     def parse_method_returns(description, i \\ 0) do
-      re = Enum.at(@result_type_re_list, i)
+      re = Enum.at(result_type_re_list(), i)
 
       if re == nil do
         # 缺少结果类型
